@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
+import { isAccountLapsed } from '@/lib/csvParser';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,6 +85,9 @@ type Campaign = {
 type ClientRow = {
   id: string;
   last_visit_date: string | null;
+  last_order_date?: string | null;
+  order_frequency_days?: number | null;
+  avg_order_value?: number | null;
 };
 
 type AiRecommendation = {
@@ -116,24 +120,33 @@ const STATUS_CONFIG: Record<CampaignStatus, { label: string; color: string; bg: 
   cancelled: { label: 'Cancelled', color: 'text-red-700',     bg: 'bg-red-50',      dot: 'bg-red-500' },
 };
 
-// ── AI recommendation engine (rule-based on real client data) ─────────────────
+// ── AI recommendation engine (rule-based on real account data) ─────────────────
+
+function accountDaysSince(client: ClientRow): number | null {
+  const iso = client.last_order_date ?? client.last_visit_date;
+  return iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : null;
+}
+
+function accountIsLapsed(client: ClientRow, days: number | null): boolean {
+  if (days === null) return false;
+  return client.last_order_date !== undefined
+    ? isAccountLapsed(days, client.order_frequency_days ?? null)
+    : days >= 60;
+}
 
 function buildRecommendations(clients: ClientRow[], excludeClientIds?: Set<string>): AiRecommendation[] {
   const exclude = excludeClientIds ?? new Set<string>();
-  const now = Date.now();
-  const daysSince = (iso: string | null) =>
-    iso ? Math.floor((now - new Date(iso).getTime()) / 86400000) : null;
 
-  const lapsed60  = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 60 && d < 90 && !exclude.has(c.id); });
-  const lapsed90  = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 90 && d < 180 && !exclude.has(c.id); });
-  const lapsed180 = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 180 && d < 365 && !exclude.has(c.id); });
-  const lapsed365 = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 365 && !exclude.has(c.id); });
+  const lapsed60  = clients.filter(c => { const d = accountDaysSince(c); return accountIsLapsed(c, d) && d !== null && d >= 60 && d < 90 && !exclude.has(c.id); });
+  const lapsed90  = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 90 && d < 180 && !exclude.has(c.id); });
+  const lapsed180 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 180 && d < 365 && !exclude.has(c.id); });
+  const lapsed365 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 365 && !exclude.has(c.id); });
 
   // Count contacted clients per segment for display
-  const contacted60  = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 60 && d < 90 && exclude.has(c.id); }).length;
-  const contacted90  = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 90 && d < 180 && exclude.has(c.id); }).length;
-  const contacted180 = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 180 && d < 365 && exclude.has(c.id); }).length;
-  const contacted365 = clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 365 && exclude.has(c.id); }).length;
+  const contacted60  = clients.filter(c => { const d = accountDaysSince(c); return accountIsLapsed(c, d) && d !== null && d >= 60 && d < 90 && exclude.has(c.id); }).length;
+  const contacted90  = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 90 && d < 180 && exclude.has(c.id); }).length;
+  const contacted180 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 180 && d < 365 && exclude.has(c.id); }).length;
+  const contacted365 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 365 && exclude.has(c.id); }).length;
 
   const avgRevPerClient = 65;
   const recs: AiRecommendation[] = [];
@@ -202,16 +215,13 @@ function buildRecommendations(clients: ClientRow[], excludeClientIds?: Set<strin
 
 function segmentClientCount(clients: ClientRow[], segment: Segment, excludeClientIds?: Set<string>): number {
   const exclude = excludeClientIds ?? new Set<string>();
-  const now = Date.now();
-  const daysSince = (iso: string | null) =>
-    iso ? Math.floor((now - new Date(iso).getTime()) / 86400000) : null;
 
   switch (segment) {
-    case 'lapsed_60':  return clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 60 && d < 90 && !exclude.has(c.id); }).length;
-    case 'lapsed_90':  return clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 90 && d < 180 && !exclude.has(c.id); }).length;
-    case 'lapsed_180': return clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 180 && d < 365 && !exclude.has(c.id); }).length;
-    case 'lapsed_365': return clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 365 && !exclude.has(c.id); }).length;
-    case 'all_lapsed': return clients.filter(c => { const d = daysSince(c.last_visit_date); return d !== null && d >= 60 && !exclude.has(c.id); }).length;
+    case 'lapsed_60':  return clients.filter(c => { const d = accountDaysSince(c); return accountIsLapsed(c, d) && d !== null && d >= 60 && d < 90 && !exclude.has(c.id); }).length;
+    case 'lapsed_90':  return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 90 && d < 180 && !exclude.has(c.id); }).length;
+    case 'lapsed_180': return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 180 && d < 365 && !exclude.has(c.id); }).length;
+    case 'lapsed_365': return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 365 && !exclude.has(c.id); }).length;
+    case 'all_lapsed': return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 60 && !exclude.has(c.id); }).length;
   }
 }
 
@@ -673,7 +683,7 @@ export default function CampaignsPage() {
 
     const [campaignRes, clientRes] = await Promise.all([
       supabase.from('campaigns').select('*').order('created_at', { ascending: false }),
-      supabase.from('clients').select('id, last_visit_date'),
+      supabase.from('clients').select('id, last_visit_date, last_order_date, order_frequency_days, avg_order_value'),
     ]);
     if (!campaignRes.error && campaignRes.data) setCampaigns(campaignRes.data as Campaign[]);
     if (!clientRes.error && clientRes.data) setClients(clientRes.data);

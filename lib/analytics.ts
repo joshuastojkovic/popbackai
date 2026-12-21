@@ -1,4 +1,4 @@
-import { ChurnTier, CHURN_TIER_CONFIG, daysSinceVisit } from './csvParser';
+import { ChurnTier, CHURN_TIER_CONFIG, daysSinceOrder, daysSinceVisit, isAccountLapsed } from './csvParser';
 
 export type AnalyticsClient = {
   id: string;
@@ -9,6 +9,13 @@ export type AnalyticsClient = {
   lifetime_spend: number | null;
   preferred_service: string | null;
   preferred_staff: string | null;
+  company_name?: string | null;
+  contact_name?: string | null;
+  last_order_date?: string | null;
+  last_sku_or_category?: string | null;
+  avg_order_value?: number | null;
+  order_frequency_days?: number | null;
+  rep_name?: string | null;
   churn_tier: string | null;
   review_requested: boolean;
   review_completed: boolean;
@@ -57,12 +64,15 @@ export function computeChurnSegments(clients: AnalyticsClient[]): ChurnSegment[]
   };
 
   for (const client of clients) {
-    const days = daysSinceVisit(client.last_visit_date);
-    const spend = client.lifetime_spend ?? 0;
+    const isWholesaleAccount = client.last_order_date !== undefined || client.company_name !== undefined;
+    const days = isWholesaleAccount
+      ? daysSinceOrder(client.last_order_date ?? null)
+      : daysSinceVisit(client.last_visit_date);
+    const spend = isWholesaleAccount ? client.avg_order_value ?? 0 : client.lifetime_spend ?? 0;
     const isHighValue = spend >= top20Threshold && spend > 0;
 
     let tier: ChurnTier = 'active';
-    if (!client.last_visit_date || days === null) {
+    if (days === null || (isWholesaleAccount && !isAccountLapsed(days, client.order_frequency_days ?? null))) {
       tier = 'active';
     } else if (days >= 180) {
       tier = 'lost';
@@ -137,21 +147,23 @@ export function buildAiStrategies(
     // Analyze staff patterns
     const staffMap = new Map<string, number>();
     for (const c of seg.clients) {
-      if (c.preferred_staff) staffMap.set(c.preferred_staff, (staffMap.get(c.preferred_staff) ?? 0) + 1);
+      const rep = c.rep_name ?? c.preferred_staff;
+      if (rep) staffMap.set(rep, (staffMap.get(rep) ?? 0) + 1);
     }
     const topStaff = Array.from(staffMap.entries()).sort((a, b) => b[1] - a[1])[0];
     const staffInsight = topStaff && topStaff[1] > 1
-      ? `${Math.round((topStaff[1] / seg.count) * 100)}% of these clients last saw ${topStaff[0]} — consider whether staff changes affect retention.`
+      ? `${Math.round((topStaff[1] / seg.count) * 100)}% of these accounts belong to ${topStaff[0]} — prioritise a rep-led check-in.`
       : '';
 
     // Analyze service patterns
     const serviceMap = new Map<string, number>();
     for (const c of seg.clients) {
-      if (c.preferred_service) serviceMap.set(c.preferred_service, (serviceMap.get(c.preferred_service) ?? 0) + 1);
+      const product = c.last_sku_or_category ?? c.preferred_service;
+      if (product) serviceMap.set(product, (serviceMap.get(product) ?? 0) + 1);
     }
     const topService = Array.from(serviceMap.entries()).sort((a, b) => b[1] - a[1])[0];
     const serviceInsight = topService && topService[1] > 1
-      ? `${topService[0]} is the most common service among this group.`
+      ? `${topService[0]} is the most common last product among this group.`
       : '';
 
     switch (seg.tier) {

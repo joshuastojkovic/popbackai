@@ -68,7 +68,7 @@ export function ClientDataProvider({ children }: { children: ReactNode }) {
   const fetchClients = useCallback(async () => {
     const { data } = await supabase
       .from('clients')
-      .select('id, name, email, phone, last_visit_date, lifetime_spend, preferred_service, preferred_staff, churn_tier, review_requested, review_completed');
+      .select('id, name, email, phone, last_visit_date, lifetime_spend, preferred_service, preferred_staff, churn_tier, review_requested, review_completed, company_name, contact_name, last_order_date, last_sku_or_category, avg_order_value, order_frequency_days, rep_name');
     setClients((data ?? []) as AnalyticsClient[]);
   }, []);
 
