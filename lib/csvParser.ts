@@ -262,6 +262,22 @@ export function monthsSince(days: number | null): number | null {
   return Math.round((days / 30.44) * 10) / 10;
 }
 
+// ─── Churn tier config (shared by dashboard, consultant, chat engine) ────────
+
+export type ChurnTier = 'high_value_at_risk' | 'slipping_away' | 'lapsed' | 'lost' | 'active';
+
+export const CHURN_TIER_CONFIG: Record<ChurnTier, { label: string; dot: string; badge: string }> = {
+  high_value_at_risk: { label: 'High-Value At Risk', dot: 'bg-orange-500', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
+  slipping_away:      { label: 'Slipping Away',      dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+  lapsed:             { label: 'Lapsed',             dot: 'bg-red-500',   badge: 'bg-red-50 text-red-700 border-red-200' },
+  lost:               { label: 'Lost',               dot: 'bg-gray-500',  badge: 'bg-gray-50 text-gray-700 border-gray-200' },
+  active:             { label: 'Active',             dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+};
+
+export function daysSinceVisit(lastVisitDate: string | null): number | null {
+  return daysSinceOrder(lastVisitDate);
+}
+
 // ─── Sample wholesale CSV ────────────────────────────────────────────────────
 
 export const SAMPLE_CSV = `Company Name,Contact Name,Email,Last Order Date,Last SKU or Category,Avg Order Value,Order Frequency (days),Rep Name

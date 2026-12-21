@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         <div className="prose prose-gray max-w-none space-y-6 text-gray-600 leading-relaxed">
           <section>
             <h2 className="text-lg font-bold text-gray-900 mb-2">1. Who we are</h2>
-            <p>PopbackAI is a client retention platform for local service businesses such as hair salons, barber shops, and aesthetic clinics. We help you identify lapsed clients, send win-back campaigns, and grow your online reviews.</p>
+            <p>PopbackAI is a lapsed-account recovery platform for wholesale distributors and B2B suppliers. We help you identify dormant trade accounts, generate reactivation email drafts, and win back reorder revenue.</p>
           </section>
           <section>
             <h2 className="text-lg font-bold text-gray-900 mb-2">2. What data we collect</h2>

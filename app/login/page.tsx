@@ -91,7 +91,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="you@yoursalon.com"
+                placeholder="you@yourdistribution.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -175,7 +175,7 @@ export default function LoginPage() {
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input
                     type="email"
-                    placeholder="you@yoursalon.com"
+                    placeholder="you@yourdistribution.com"
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
                     className="h-10 pl-10 border-gray-200"

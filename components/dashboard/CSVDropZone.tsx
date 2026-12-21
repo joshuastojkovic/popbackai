@@ -21,7 +21,7 @@ export default function CSVDropZone({ onFileParsed, disabled }: Props) {
   const processFile = useCallback(
     async (file: File) => {
       if (!file.name.toLowerCase().endsWith('.csv') && file.type !== 'text/csv') {
-        setError('Please upload a CSV file (e.g. exported from Fresha or Square).');
+        setError('Please upload a CSV file (e.g. exported from QuickBooks or Sage).');
         setState('error');
         return;
       }
@@ -114,7 +114,7 @@ export default function CSVDropZone({ onFileParsed, disabled }: Props) {
             </p>
             <p className="text-xs text-gray-400 mb-4">or click to browse your computer</p>
             <div className="flex flex-wrap gap-2 justify-center">
-              {['Fresha export', 'Square export', 'Any CSV file'].map((s) => (
+              {['QuickBooks export', 'NetSuite export', 'Shopify B2B export'].map((s) => (
                 <span key={s} className="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-xs text-gray-500 font-medium">
                   {s}
                 </span>

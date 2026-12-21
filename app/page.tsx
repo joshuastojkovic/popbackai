@@ -108,23 +108,23 @@ export default function LandingPage() {
             <div className="text-center lg:text-left">
               <Badge className="mb-6 bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-50 font-medium px-4 py-1.5">
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                AI Retention Consultant
+                Lapsed-Account Recovery
               </Badge>
 
               <h1 className="text-5xl sm:text-6xl font-bold tracking-tight text-gray-900 leading-[1.08] mb-6 text-balance">
-                Your AI consultant
+                Turn dead ERP & QuickBooks
                 <br />
-                <span className="text-blue-600">wins back lost clients</span>
+                <span className="text-blue-600">accounts into booked reorders</span>
               </h1>
 
               <p className="text-xl text-gray-500 max-w-xl mx-auto lg:mx-0 mb-10 leading-relaxed">
-                Drop a CSV from Booksy, Mindbody, or Phorest. PopbackAI analyzes who's slipping away, builds a personalized win-back strategy, and writes the campaigns for you — all white-label, no POS switching required.
+                Upload your lapsed wholesale customer CSV and generate short, SKU-aware check-in emails for every sales rep in 60 seconds.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8">
                 <Link href="/signup">
                   <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 h-13 text-base shadow-lg shadow-blue-200 hover:shadow-blue-300 transition-all">
-                    Run your first analysis
+                    Generate Reactivation Pack
                     <ArrowRight className="ml-2 w-4 h-4" />
                   </Button>
                 </Link>
@@ -136,7 +136,7 @@ export default function LandingPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 text-sm text-gray-500">
-                {['No credit card required', 'Works with your existing POS', 'Cancel anytime'].map((item) => (
+                {['No credit card required', 'Works with your existing ERP', 'Cancel anytime'].map((item) => (
                   <div key={item} className="flex items-center gap-1.5">
                     <CheckCircle className="w-4 h-4 text-emerald-500" />
                     <span>{item}</span>
@@ -170,22 +170,22 @@ export default function LandingPage() {
                     </div>
                     <div>
                       <div className="text-xs font-bold text-gray-900 mb-1">AI Analysis Complete</div>
-                      <p className="text-xs text-gray-600 leading-relaxed">Analyzed 21 clients. Found 8 at-risk with £2,340 in recoverable revenue.</p>
+                      <p className="text-xs text-gray-600 leading-relaxed">Analyzed 21 trade accounts. Found 8 lapsed with £2,340 in dormant reorder revenue.</p>
                     </div>
                   </div>
 
                   {/* Strategy cards */}
                   <div className="space-y-2.5">
                     {[
-                      { tier: 'High-Value At Risk', count: 3, revenue: '£1,890', priority: 'High', color: 'bg-orange-500' },
-                      { tier: 'Slipping Away', count: 3, revenue: '£280', priority: 'High', color: 'bg-amber-500' },
-                      { tier: 'Lapsed', count: 4, revenue: '£170', priority: 'Medium', color: 'bg-red-500' },
+                      { tier: 'Overdue Reorder', count: 3, revenue: '£1,890', priority: 'High', color: 'bg-orange-500' },
+                      { tier: 'Past Frequency', count: 3, revenue: '£280', priority: 'High', color: 'bg-amber-500' },
+                      { tier: '60+ Days Cold', count: 4, revenue: '£170', priority: 'Medium', color: 'bg-red-500' },
                     ].map((s) => (
                       <div key={s.tier} className="flex items-center gap-3 p-3 rounded-xl border border-gray-100">
                         <span className={`w-2.5 h-2.5 rounded-full ${s.color} flex-shrink-0`} />
                         <div className="flex-1 min-w-0">
                           <div className="text-xs font-bold text-gray-900">{s.tier}</div>
-                          <div className="text-xs text-gray-400">{s.count} clients · ~{s.revenue}</div>
+                          <div className="text-xs text-gray-400">{s.count} accounts · ~{s.revenue}</div>
                         </div>
                         <Badge className="bg-red-50 text-red-700 border border-red-100 text-xs font-semibold">{s.priority}</Badge>
                       </div>
@@ -199,7 +199,7 @@ export default function LandingPage() {
                       <span className="text-xs font-semibold text-gray-700">Email Preview</span>
                     </div>
                     <div className="text-xs text-gray-500 leading-relaxed">
-                      "Hi <span className="font-semibold text-blue-600">James</span>, we've noticed it's been a while since your last <span className="font-semibold text-blue-600">Skin Fade</span> with <span className="font-semibold text-blue-600">Mike</span>..."
+                      "Hi <span className="font-semibold text-blue-600">Dana</span>, checking in on Peak Packaging — it's been about 4 months since the <span className="font-semibold text-blue-600">stretch wrap</span> order..."
                     </div>
                   </div>
                 </div>
@@ -223,9 +223,9 @@ export default function LandingPage() {
       {/* POS compatibility strip */}
       <section className="py-12 bg-gray-900">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-6">Works alongside your existing booking system</p>
+          <p className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-6">Works alongside your existing ERP & accounting stack</p>
           <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
-            {['Booksy', 'Mindbody', 'Phorest', 'Fresha', 'Square'].map((pos) => (
+            {['QuickBooks', 'Sage', 'NetSuite', 'Unleashed', 'Cin7', 'Shopify B2B'].map((pos) => (
               <span key={pos} className="text-gray-300 font-bold text-lg">{pos}</span>
             ))}
           </div>
@@ -238,15 +238,15 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <Badge className="mb-4 bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-50">How it works</Badge>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">From CSV to campaign in 3 steps</h2>
-            <p className="text-lg text-gray-500 max-w-xl mx-auto">No technical knowledge needed. Your AI consultant does the heavy lifting.</p>
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">From CSV to reactivation pack in 3 steps</h2>
+            <p className="text-lg text-gray-500 max-w-xl mx-auto">No technical knowledge needed. PopbackAI does the heavy lifting.</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { step: '01', icon: Upload, title: 'Drop in your CSV', desc: 'Export your client list from Booksy, Mindbody, Phorest, or Fresha. PopbackAI auto-detects the columns — names, spend, services, staff, the lot.' },
-              { step: '02', icon: Brain, title: 'AI analyzes & strategizes', desc: 'The AI consultant segments your clients by churn risk, identifies why they\'re lapsing, and builds a personalized win-back strategy for each group.' },
-              { step: '03', icon: Send, title: 'Review & launch', desc: 'Edit the AI-generated email, SMS, or WhatsApp scripts if you want. Hit send — or copy-paste into Klaviyo, Twilio, or Mailchimp. Track results in real time.' },
+              { step: '01', icon: Upload, title: 'Upload your customer CSV', desc: 'Export lapsed trade accounts from QuickBooks, Sage, NetSuite, Unleashed, Cin7, or Shopify B2B. PopbackAI auto-detects the columns — companies, contacts, last order dates, SKUs, the lot.' },
+              { step: '02', icon: Brain, title: 'Preview dormant revenue', desc: 'See exactly how much reorder pipeline is sitting dormant before spending a single credit — lapsed counts, historical order value, and recovery estimates per segment.' },
+              { step: '03', icon: Send, title: 'Export rep-ready drafts', desc: 'Copy-paste into Instantly, Smartlead, or HubSpot — or hand each rep their accounts as clean CSV. Every draft is short, SKU-aware, and ready to send.' },
             ].map((item) => (
               <div key={item.step} className="bg-white rounded-2xl p-8 border border-gray-100 hover:border-blue-200 hover:shadow-lg transition-all duration-300 h-full">
                 <div className="text-5xl font-black text-blue-50 mb-4 select-none">{item.step}</div>
@@ -266,20 +266,20 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <Badge className="mb-4 bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-50">Features</Badge>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">An intelligence layer for your business</h2>
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">An intelligence layer for your distribution business</h2>
             <p className="text-lg text-gray-500 max-w-2xl mx-auto">
-              PopbackAI doesn't replace your booking system — it makes it smarter. Here's what the AI consultant does for you.
+              PopbackAI doesn't replace your ERP — it makes it smarter. Here's what it does for your sales team.
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
-              { icon: Brain, title: 'AI Strategy Generator', desc: 'Analyzes your client data and generates a custom retention strategy. Highlights why clients are lapsing — staff changes, service gaps, spending patterns.', color: 'text-blue-600', bg: 'bg-blue-50' },
-              { icon: Users, title: 'Churn Segmentation', desc: 'Categorizes clients into tiers: Slipping Away, High-Value At Risk, Lapsed, and Lost. Each tier gets a different approach and offer.', color: 'text-amber-600', bg: 'bg-amber-50' },
-              { icon: DollarSign, title: 'Recoverable Revenue', desc: 'Calculates exactly how much money you could recover from each at-risk segment, so you know where to focus first.', color: 'text-emerald-600', bg: 'bg-emerald-50' },
-              { icon: Mail, title: 'Multi-Channel Campaigns', desc: 'AI writes Email, SMS, and WhatsApp scripts tailored to each segment. 100% white-label — no third-party branding or ads in your copy.', color: 'text-blue-600', bg: 'bg-blue-50' },
-              { icon: Target, title: 'Personalization Engine', desc: 'Dynamic tags like {{first_name}}, {{last_service}}, and {{favorite_barber}} make every message feel hand-written. Preview with real client data before sending.', color: 'text-orange-600', bg: 'bg-orange-50' },
-              { icon: BarChart3, title: 'Conversion Tracking', desc: 'Track Sent, Opened, Clicked, and Re-booked metrics. ROI calculator shows revenue recovered vs. app cost.', color: 'text-emerald-600', bg: 'bg-emerald-50' },
+              { icon: Brain, title: 'SKU-Aware Draft Generator', desc: 'Writes two short check-in emails per dormant account — one operational restock angle, one margin or lead-time angle — each referencing the last product they ordered.', color: 'text-blue-600', bg: 'bg-blue-50' },
+              { icon: Users, title: 'Dormancy Segmentation', desc: 'Categorizes trade accounts by how overdue they are against their normal reorder cycle: overdue, past 60 days cold, or unknown. Each group gets a different approach.', color: 'text-amber-600', bg: 'bg-amber-50' },
+              { icon: DollarSign, title: 'Dormant Revenue Preview', desc: 'Calculates the historical order value sitting in lapsed accounts and a conservative 10% recovery estimate, so you know where to focus first.', color: 'text-emerald-600', bg: 'bg-emerald-50' },
+              { icon: Mail, title: 'Rep-Ready Exports', desc: 'Split drafts by rep and export a clean CSV for Instantly, Smartlead, or HubSpot. Under 80 words each — no marketing fluff, no hype.', color: 'text-blue-600', bg: 'bg-blue-50' },
+              { icon: Target, title: 'Per-Rep Personalisation', desc: 'Drafts sign off from each account\'s own sales rep and reference their last SKU or category, so every email reads like it was written by hand.', color: 'text-orange-600', bg: 'bg-orange-50' },
+              { icon: BarChart3, title: 'Recovery Tracking', desc: 'Track which accounts came back and the revenue recovered per campaign. ROI calculator shows win-back revenue vs. tool cost.', color: 'text-emerald-600', bg: 'bg-emerald-50' },
             ].map((feature) => (
               <div
                 key={feature.title}
@@ -303,16 +303,16 @@ export default function LandingPage() {
             <Badge className="mb-4 bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-50">Integrations</Badge>
             <h2 className="text-4xl font-bold text-gray-900 mb-4">Export anywhere, send everywhere</h2>
             <p className="text-lg text-gray-500 max-w-2xl mx-auto">
-              PopbackAI writes the copy. You decide where it goes — copy-paste or automate.
+              PopbackAI writes the drafts. You decide where they go — copy-paste or automate.
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { icon: Mail, name: 'Klaviyo', desc: 'Copy email scripts into your Klaviyo flows' },
-              { icon: MessageSquare, name: 'Twilio', desc: 'Send SMS campaigns through your Twilio account' },
-              { icon: Smartphone, name: 'WhatsApp', desc: 'Generate WhatsApp scripts for manual or API sending' },
-              { icon: Workflow, name: 'Zapier & Webhooks', desc: 'Trigger automated sends via 5,000+ apps' },
+              { icon: Mail, name: 'Instantly', desc: 'Import the reactivation CSV straight into Instantly campaigns' },
+              { icon: MessageSquare, name: 'Smartlead', desc: 'Upload rep-ready drafts to Smartlead sequences' },
+              { icon: Workflow, name: 'HubSpot', desc: 'Paste drafts into HubSpot deals or sequences' },
+              { icon: Send, name: 'Outlook / Gmail', desc: 'Copy each draft and send it yourself in seconds' },
             ].map((integration) => (
               <div key={integration.name} className="flex flex-col items-center text-center p-6 rounded-2xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all">
                 <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center mb-4">
@@ -412,13 +412,13 @@ export default function LandingPage() {
           <div className="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center mx-auto mb-6">
             <Brain className="w-7 h-7 text-white" />
           </div>
-          <h2 className="text-4xl font-bold text-white mb-4">Let your AI consultant find your lost revenue</h2>
+          <h2 className="text-4xl font-bold text-white mb-4">Find the reorders sitting in your ERP</h2>
           <p className="text-xl text-gray-400 mb-10 max-w-xl mx-auto">
-            Drop in a CSV and get a personalized retention strategy in under 60 seconds. No commitment, no credit card.
+            Upload a CSV and get a rep-ready reactivation pack in under 60 seconds. No commitment, no credit card.
           </p>
           <Link href="/signup">
             <Button size="lg" className="bg-white text-slate-900 hover:bg-gray-100 font-semibold px-8 shadow-lg gap-2">
-              Run your first analysis
+              Generate Reactivation Pack
               <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>

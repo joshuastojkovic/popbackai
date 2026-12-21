@@ -394,7 +394,7 @@ export default function TradeAccountListPage() {
 
     const ids = accounts.map((a) => a.id);
     try {
-      const res = await fetch(`${import.meta.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-reactivation`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-reactivation`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${session.access_token}`,

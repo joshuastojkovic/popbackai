@@ -7,8 +7,8 @@ import { Toaster } from '@/components/ui/toaster';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'PopbackAI — Win Back Clients, Grow Your Business',
-  description: 'AI-powered client retention and win-back platform for local service businesses.',
+  title: 'PopbackAI — Turn Lapsed Wholesale Accounts into Booked Reorders',
+  description: 'Upload your lapsed wholesale customer CSV and generate short, SKU-aware check-in emails for every sales rep in 60 seconds.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

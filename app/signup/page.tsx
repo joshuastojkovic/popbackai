@@ -11,14 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Zap, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
 
 const BUSINESS_TYPES = [
-  'Hair Salon',
-  'Barber Shop',
-  'Aesthetics Clinic',
-  'Nail Salon',
-  'Beauty Spa',
-  'Tattoo Studio',
-  'Massage Therapy',
-  'Lash & Brow Studio',
+  'Wholesale Distributor',
+  'Food & Beverage Distribution',
+  'Industrial & Safety Supplies',
+  'Packaging & Janitorial Supplies',
+  'Building Materials',
+  'Electrical & Plumbing Supplies',
+  'Retail / E-commerce (B2B)',
   'Other',
 ];
 
@@ -112,7 +111,7 @@ export default function SignupPage() {
                 <Label htmlFor="businessName" className="text-gray-700 font-medium">Business name</Label>
                 <Input
                   id="businessName"
-                  placeholder="Glow Hair Studio"
+                  placeholder="Peak Trading Supplies"
                   value={form.businessName}
                   onChange={(e) => handleChange('businessName', e.target.value)}
                   required
@@ -139,7 +138,7 @@ export default function SignupPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="you@yoursalon.com"
+                  placeholder="you@yourdistribution.com"
                   value={form.email}
                   onChange={(e) => handleChange('email', e.target.value)}
                   required

@@ -53,8 +53,8 @@ export default function SupportPage() {
           <h3 className="font-bold text-gray-900 mb-4">Frequently asked questions</h3>
           <div className="space-y-4">
             {[
-              { q: 'How do I import my client list?', a: 'Go to the Client List page and click "Import CSV". Upload a spreadsheet exported from Fresha, Square, or any booking platform. We automatically detect name, email, phone, and last visit date columns.' },
-              { q: 'How do win-back campaigns work?', a: 'PopbackAI identifies clients who haven\'t visited in 60+ days and suggests personalised messages. You review, edit, and launch — we send the emails and track opens and conversions.' },
+              { q: 'How do I import my trade accounts?', a: 'Go to the Trade Accounts page and click "Import CSV". Upload a spreadsheet exported from QuickBooks, Sage, NetSuite, Cin7, or Shopify B2B. We automatically detect company, contact, last order date, and SKU columns.' },
+              { q: 'How do reactivation campaigns work?', a: 'PopbackAI identifies trade accounts that haven\'t ordered in 60+ days (or past their normal reorder cycle) and generates short, SKU-aware check-in emails. You review, edit, and send — or export rep-ready CSVs for Instantly, Smartlead, or HubSpot.' },
               { q: 'Can I cancel anytime?', a: 'Yes. There are no contracts or lock-in. Cancel from Settings at any time and your account remains active until the end of your billing period.' },
               { q: 'Is my data safe?', a: 'Your data is stored securely with row-level security policies. Each business can only access their own data. We never sell or share your client data.' },
             ].map((faq) => (

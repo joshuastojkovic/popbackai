@@ -43,8 +43,10 @@ import {
 import { useRouter } from 'next/navigation';
 
 const BUSINESS_TYPES = [
-  'Hair Salon', 'Barber Shop', 'Aesthetics Clinic', 'Nail Salon',
-  'Beauty Spa', 'Tattoo Studio', 'Massage Therapy', 'Lash & Brow Studio', 'Other',
+  'Wholesale Distributor', 'Food & Beverage Distribution',
+  'Industrial & Safety Supplies', 'Packaging & Janitorial Supplies',
+  'Building Materials', 'Electrical & Plumbing Supplies',
+  'Retail / E-commerce (B2B)', 'Other',
 ];
 
 const tabs = [
@@ -295,24 +297,26 @@ export default function SettingsPage() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-gray-700 font-medium text-sm">POS / Booking system</Label>
+                    <Label className="text-gray-700 font-medium text-sm">ERP / Accounting system</Label>
                     <Select
                       value={businessForm.pos_source}
                       onValueChange={(v) => setBusinessForm((p) => ({ ...p, pos_source: v }))}
                     >
                       <SelectTrigger className="h-10 border-gray-200">
-                        <SelectValue placeholder="Select your POS system" />
+                        <SelectValue placeholder="Select your system" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="booksy">Booksy</SelectItem>
-                        <SelectItem value="mindbody">Mindbody</SelectItem>
-                        <SelectItem value="phorest">Phorest</SelectItem>
-                        <SelectItem value="fresha">Fresha</SelectItem>
-                        <SelectItem value="square">Square</SelectItem>
+                        <SelectItem value="quickbooks">QuickBooks</SelectItem>
+                        <SelectItem value="xero">Xero</SelectItem>
+                        <SelectItem value="sage">Sage</SelectItem>
+                        <SelectItem value="netsuite">NetSuite</SelectItem>
+                        <SelectItem value="unleashed">Unleashed</SelectItem>
+                        <SelectItem value="cin7">Cin7</SelectItem>
+                        <SelectItem value="shopify">Shopify B2B</SelectItem>
                         <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                     </Select>
-                    <p className="text-xs text-gray-400">PopbackAI works alongside your existing POS — no switching required.</p>
+                    <p className="text-xs text-gray-400">PopbackAI works alongside your existing ERP — no switching required.</p>
                   </div>
                 </div>
 
@@ -362,12 +366,12 @@ export default function SettingsPage() {
                   <CardTitle className="text-base font-bold text-gray-900">CSV Export Guides</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <p className="text-sm text-gray-500">Learn how to export your client data from your POS system and import it into PopbackAI.</p>
+                  <p className="text-sm text-gray-500">Learn how to export your trade-account data from your ERP or accounting system and import it into PopbackAI.</p>
                   {[
-                    { name: 'Booksy', steps: 'Settings → Data Export → Export Client List (CSV)' },
-                    { name: 'Mindbody', steps: 'Reports → Clients → Export (CSV)' },
-                    { name: 'Phorest', steps: 'Manager → Reports → Client Export (CSV)' },
-                    { name: 'Fresha', steps: 'Settings → Data Export → Export Clients (CSV)' },
+                    { name: 'QuickBooks / Xero', steps: 'Reports → Customers → Export (CSV)' },
+                    { name: 'NetSuite / Sage', steps: 'Customers → Export List (CSV)' },
+                    { name: 'Cin7 / Unleashed', steps: 'Contacts → Export Customers (CSV)' },
+                    { name: 'Shopify B2B', steps: 'Customers → Export (CSV)' },
                   ].map((guide) => (
                     <div key={guide.name} className="flex items-start gap-3 p-3 rounded-lg bg-gray-50 border border-gray-100">
                       <FileText className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />

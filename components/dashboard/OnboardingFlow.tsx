@@ -156,7 +156,7 @@ export default function OnboardingFlow() {
                     className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Select type</option>
-                    {['Hair Salon', 'Barber Shop', 'Aesthetics Clinic', 'Nail Salon', 'Beauty Spa', 'Tattoo Studio', 'Massage Therapy', 'Lash & Brow Studio', 'Other'].map((t) => (
+                    {['Wholesale Distributor', 'Food & Beverage Distribution', 'Industrial & Safety Supplies', 'Packaging & Janitorial Supplies', 'Building Materials', 'Electrical & Plumbing Supplies', 'Retail / E-commerce (B2B)', 'Other'].map((t) => (
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </select>
@@ -185,17 +185,17 @@ export default function OnboardingFlow() {
               <div className="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center mx-auto mb-4">
                 <Upload className="w-8 h-8 text-emerald-600" />
               </div>
-              <h2 className="text-xl font-bold text-gray-900 mb-2">Import your client list</h2>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">Import your trade accounts</h2>
               <p className="text-sm text-gray-500 leading-relaxed mb-6">
-                Upload a CSV exported from Fresha, Square, or any booking platform. We'll automatically detect names, emails, phone numbers, and visit dates.
+                Upload a CSV exported from QuickBooks, Sage, NetSuite, Cin7, or Shopify B2B. We'll automatically detect companies, contacts, last order dates, and SKUs.
               </p>
               <div className="rounded-xl bg-blue-50 border border-blue-100 p-4 mb-6 text-left">
                 <p className="text-xs text-blue-700 font-medium mb-2">Your CSV should include:</p>
                 <ul className="space-y-1 text-xs text-blue-600">
-                  <li>• Client Name (required)</li>
-                  <li>• Email (for sending campaigns)</li>
-                  <li>• Phone (optional)</li>
-                  <li>• Last Visit Date (to identify lapsed clients)</li>
+                  <li>• Company Name (required)</li>
+                  <li>• Contact Name (required)</li>
+                  <li>• Email (for sending drafts)</li>
+                  <li>• Last Order Date (to identify lapsed accounts)</li>
                 </ul>
               </div>
               <div className="flex items-center gap-2">

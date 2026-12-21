@@ -53,8 +53,8 @@ const CHANNEL_CONFIG: Record<Channel, { label: string; icon: typeof Mail; coming
 
 const PERSONALIZATION_TAGS = [
   { tag: '{{first_name}}', label: 'First Name' },
-  { tag: '{{last_service}}', label: 'Last Service' },
-  { tag: '{{favorite_barber}}', label: 'Preferred Staff' },
+  { tag: '{{last_service}}', label: 'Last Product / Category' },
+  { tag: '{{favorite_barber}}', label: 'Sales Rep' },
   { tag: '{{days_since_visit}}', label: 'Days Since Visit' },
 ];
 

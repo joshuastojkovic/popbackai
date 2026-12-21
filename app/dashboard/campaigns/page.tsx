@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { clientStatus } from '@/lib/csvParser';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -545,7 +544,7 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
                     rows={7}
                     className="border-gray-200 resize-none text-sm"
                   />
-                  <p className="text-xs text-gray-400 mt-1">{'Use {{first_name}}, {{last_service}}, {{favorite_barber}} to personalise. Tags are replaced automatically when sending.'}</p>
+                  <p className="text-xs text-gray-400 mt-1">Use {'{{first_name}}'} and {'{{last_service}}'} to personalise. Tags are replaced automatically when sending.</p>
                 </div>
 
                 {/* Schedule */}

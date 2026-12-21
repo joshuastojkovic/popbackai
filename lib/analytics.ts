@@ -253,7 +253,7 @@ export function applyPersonalization(
   const days = daysSinceVisit(client.last_visit_date);
   return text
     .replace(/\{\{first_name\}\}/g, firstName)
-    .replace(/\{\{last_service\}\}/g, client.preferred_service ?? 'your appointment')
+    .replace(/\{\{last_service\}\}/g, client.preferred_service ?? 'your order')
     .replace(/\{\{favorite_barber\}\}/g, client.preferred_staff ?? 'our team')
     .replace(/\{\{days_since_visit\}\}/g, days !== null ? String(days) : 'a while')
     .replace(/\[Name\]/g, firstName);
@@ -270,11 +270,11 @@ export type ChatMessage = {
 };
 
 const PROMPT_CHIPS = [
-  'Show my top 5 VIP lapsed clients',
-  'Which clients spent over £100 but haven\'t visited in 60 days?',
-  'Which barber has the highest lost client rate?',
-  'Calculate average visit interval',
-  'Draft a quick SMS for clients who only get beard trims',
+  'Show my top 5 VIP lapsed accounts',
+  'Which accounts spent over £100 but haven\'t ordered in 60 days?',
+  'Which rep has the highest lapsed account rate?',
+  'Calculate average reorder interval',
+  'Draft a quick check-in for accounts who buy stretch wrap',
 ];
 
 export { PROMPT_CHIPS };
@@ -384,23 +384,23 @@ export function answerClientQuery(
     if (targetService) {
       const matching = clients.filter(c => c.preferred_service?.toLowerCase().includes(targetService.toLowerCase()));
       if (matching.length === 0) {
-        return { role: 'assistant', id: uid(), content: `I couldn't find any clients who get ${targetService}. Make sure your CSV has a 'Preferred Service' column with this value.` };
+        return { role: 'assistant', id: uid(), content: `I couldn't find any accounts who ordered ${targetService}. Make sure your CSV has a 'Last SKU / Category' column with this value.` };
       }
       const lapsedMatching = matching.filter(c => isLapsed(c, 60));
-      const sms = `Hi {{first_name}}, it's your favourite barbershop! 👋 Time for your ${targetService.toLowerCase()}? We've got slots this week. Tap here to book: [link]`;
+      const sms = `Hi {{first_name}}, checking in from [Your Company]. Time for a ${targetService.toLowerCase()} reorder? Stock's ready to ship this week — just reply for a quote.`;
       return {
         role: 'assistant',
         id: uid(),
-        content: `Here's a quick SMS draft for clients who get **${targetService}** (${matching.length} clients, ${lapsedMatching.length} currently lapsed 60+ days):\n\n---\n${sms}\n---\n\nWant me to create a campaign with this message? Just say "create a campaign for these clients".`,
+        content: `Here's a quick check-in draft for accounts who order **${targetService}** (${matching.length} accounts, ${lapsedMatching.length} currently lapsed 60+ days):\n\n---\n${sms}\n---\n\nWant me to create a campaign with this message? Just say "create a campaign for these clients".`,
         context: { lastFilteredClients: matching, lastIntent: intent },
       };
     }
     // Generic SMS draft
-    const sms = `Hi {{first_name}}, we miss you at our shop! 👋 Time for your next visit? We've got slots open this week. Tap to book: [link]`;
+    const sms = `Hi {{first_name}}, checking in on your account — it's been a while since your last order. Stock's ready to ship on short notice if you need a top-up. Just reply.`;
     return {
       role: 'assistant',
       id: uid(),
-      content: `Here's a general win-back SMS draft:\n\n---\n${sms}\n---\n\nYou can personalise this by specifying a service (e.g., "Draft an SMS for clients who get haircuts").`,
+      content: `Here's a general win-back SMS draft:\n\n---\n${sms}\n---\n\nYou can personalise this by specifying a product (e.g., "Draft an SMS for accounts who order hex bolts").`,
       context: { lastIntent: intent },
     };
   }
@@ -446,7 +446,7 @@ export function answerClientQuery(
     };
   }
 
-  // ── Intent: Most loyal client of a specific barber who lapsed ──
+  // ── Intent: Most loyal account of a specific rep who lapsed ──
   if ((q.includes('loyal') || q.includes('best') || q.includes('top') || q.includes('vip')) && (q.includes('lapsed') || q.includes('lost') || q.includes("haven't") || q.includes('churn'))) {
     intent = 'loyal_lapsed';
     const staffName = extractStaffName(query, clients);
@@ -536,13 +536,13 @@ export function answerClientQuery(
     return {
       role: 'assistant',
       id: uid(),
-      content: `Your current churn rate is **${rate}%** — ${atRisk} out of ${clients.length} clients are at-risk or lapsed.\n\n• Active: ${active} (${100 - rate}%)\n• At-risk/lapsed: ${atRisk} (${rate}%)\n\n${breakdown}\n\n${rate > 30 ? 'This is above the industry average of ~25% for service businesses. I\'d recommend prioritising the Slipping Away and High-Value At Risk segments.' : 'This is within a healthy range. Keep monitoring with regular check-ins.'}`,
+      content: `Your current churn rate is **${rate}%** — ${atRisk} out of ${clients.length} accounts are at-risk or lapsed.\n\n• Active: ${active} (${100 - rate}%)\n• At-risk/lapsed: ${atRisk} (${rate}%)\n\n${breakdown}\n\n${rate > 30 ? 'This is above the industry average of ~25% for wholesale distributors. I\'d recommend prioritising the Slipping Away and High-Value At Risk segments.' : 'This is within a healthy range. Keep monitoring with regular check-ins.'}`,
       context: { lastIntent: intent },
     };
   }
 
-  // ── Intent: Staff/barber lost client rate ──
-  if (q.match(/barber|staff|stylist|therapist.*lost|which.*staff|staff.*rate|barber.*rate/)) {
+  // ── Intent: Staff/rep lapsed account rate ──
+  if (q.match(/barber|rep|staff|stylist|therapist.*lost|which.*staff|staff.*rate|rep.*rate|barber.*rate/)) {
     intent = 'staff_rate';
     const staffName = extractStaffName(query, clients);
     const staffMap = new Map<string, { total: number; lost: number; lapsedSpend: number }>();
@@ -557,7 +557,7 @@ export function answerClientQuery(
       staffMap.set(c.preferred_staff, entry);
     }
     if (staffMap.size === 0) {
-      return { role: 'assistant', id: uid(), content: "I don't have staff data for your clients yet. Import a CSV with a 'Preferred Staff' or 'Barber' column and I'll be able to break this down." };
+      return { role: 'assistant', id: uid(), content: "I don't have rep data for your accounts yet. Import a CSV with a 'Rep Name' or 'Account Manager' column and I'll be able to break this down." };
     }
     const sorted = Array.from(staffMap.entries()).sort((a, b) => {
       const rateA = a[1].total > 0 ? a[1].lost / a[1].total : 0;
@@ -566,19 +566,19 @@ export function answerClientQuery(
     });
     const lines = sorted.map(([name, data]) => {
       const rate = data.total > 0 ? Math.round((data.lost / data.total) * 100) : 0;
-      return `• **${name}**: ${data.lost}/${data.total} clients lost (${rate}%) — £${data.lapsedSpend.toLocaleString()} at risk`;
+      return `• **${name}**: ${data.lost}/${data.total} accounts lapsed (${rate}%) — £${data.lapsedSpend.toLocaleString()} at risk`;
     });
 
     let extra = '';
     if (staffName && staffMap.has(staffName)) {
       const data = staffMap.get(staffName)!;
-      extra = `\n\nSpecifically for **${staffName}**: ${data.lost} of ${data.total} clients have lapsed (60+ days), representing £${data.lapsedSpend.toLocaleString()} in lifetime spend.`;
+      extra = `\n\nSpecifically for **${staffName}**: ${data.lost} of ${data.total} accounts have lapsed (60+ days), representing £${data.lapsedSpend.toLocaleString()} in lifetime spend.`;
     }
 
     return {
       role: 'assistant',
       id: uid(),
-      content: `Here's the lost client rate by staff member:\n\n${lines.join('\n')}${extra}\n\n${sorted[0] && sorted[0][1].lost / sorted[0][1].total > 0.3 ? `**${sorted[0][0]}** has the highest loss rate. This could indicate a scheduling issue, a change in availability, or client satisfaction concerns.` : 'Loss rates are relatively even across your team.'}`,
+      content: `Here's the lapsed account rate by rep:\n\n${lines.join('\n')}${extra}\n\n${sorted[0] && sorted[0][1].lost / sorted[0][1].total > 0.3 ? `**${sorted[0][0]}** has the highest lapse rate. This could indicate a relationship gap, a pricing issue, or stock availability concerns.` : 'Lapse rates are relatively even across your team.'}`,
       context: { lastIntent: intent },
     };
   }
@@ -651,7 +651,7 @@ export function answerClientQuery(
     return {
       role: 'assistant',
       id: uid(),
-      content: `You have **${atRisk} at-risk clients** out of ${clients.length} total.\n\n${breakdown}\n\nVisit the AI Consultant page to get personalised win-back strategies for each segment.`,
+      content: `You have **${atRisk} at-risk accounts** out of ${clients.length} total.\n\n${breakdown}\n\nVisit the AI Consultant page to get personalised win-back strategies for each segment.`,
       context: { lastIntent: intent },
     };
   }
@@ -663,7 +663,7 @@ export function answerClientQuery(
     return {
       role: 'assistant',
       id: uid(),
-      content: `You have **${clients.length} clients** in total.\n\n${allSegments.map(s => `• ${CHURN_TIER_CONFIG[s.tier].label}: ${s.count}`).join('\n')}\n\nYou can see the full list on the Clients page. Ask me to filter by spend, days lapsed, staff, or service for a more targeted view.`,
+      content: `You have **${clients.length} accounts** in total.\n\n${allSegments.map(s => `• ${CHURN_TIER_CONFIG[s.tier].label}: ${s.count}`).join('\n')}\n\nYou can see the full list on the Trade Accounts page. Ask me to filter by spend, days lapsed, rep, or product for a more targeted view.`,
       context: { lastIntent: intent },
     };
   }
@@ -674,7 +674,7 @@ export function answerClientQuery(
     return {
       role: 'assistant',
       id: uid(),
-      content: `Hi! I'm your AI Retention Consultant. I've analyzed your ${clients.length} clients. I can answer questions like:\n\n• "Which clients spent over £100 but haven't visited in 60 days?"\n• "Show my top 5 VIP lapsed clients"\n• "Which barber has the highest lost client rate?"\n• "How much revenue can I recover?"\n• "Draft a quick SMS for clients who only get beard trims"\n• "Calculate average visit interval"\n\nAsk me anything about your client data, or try a suggested prompt below.`,
+      content: `Hi! I'm your AI Account Recovery Consultant. I've analyzed your ${clients.length} trade accounts. I can answer questions like:\n\n• "Which accounts spent over £100 but haven't ordered in 60 days?"\n• "Show my top 5 VIP lapsed accounts"\n• "Which rep has the highest lapsed account rate?"\n• "How much revenue can I recover?"\n• "Draft a quick check-in for accounts who buy packaging"\n• "Calculate average reorder interval"\n\nAsk me anything about your account data, or try a suggested prompt below.`,
       context: { lastIntent: intent },
     };
   }
@@ -720,7 +720,7 @@ export function answerClientQuery(
   return {
     role: 'assistant',
     id: uid(),
-    content: `I'm not sure how to answer that yet, but I'm learning! I can answer questions about:\n\n• **Client filtering** — "Which clients spent over £100 but haven't visited in 60 days?"\n• **VIP lapsed** — "Show my top 5 VIP lapsed clients"\n• **Staff analysis** — "Which barber has the highest lost client rate?"\n• **Revenue** — "How much revenue can I recover?"\n• **Service insights** — "Which service has the most lapsed clients?"\n• **Message drafting** — "Draft a quick SMS for clients who only get beard trims"\n• **Visit patterns** — "Calculate average visit interval"\n\nTry one of these, or ask your own question using similar phrasing.`,
+    content: `I'm not sure how to answer that yet, but I'm learning! I can answer questions about:\n\n• **Account filtering** — "Which accounts spent over £100 but haven't ordered in 60 days?"\n• **VIP lapsed** — "Show my top 5 VIP lapsed accounts"\n• **Rep analysis** — "Which rep has the highest lapsed account rate?"\n• **Revenue** — "How much revenue can I recover?"\n• **Product insights** — "Which product category has the most lapsed accounts?"\n• **Message drafting** — "Draft a quick check-in for accounts who buy packaging"\n• **Order patterns** — "Calculate average reorder interval"\n\nTry one of these, or ask your own question using similar phrasing.`,
     context: { lastIntent: 'fallback' },
   };
 }

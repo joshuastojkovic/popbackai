@@ -153,14 +153,14 @@ export default function DashboardPage() {
           <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mb-4">
             <UploadCloud className="w-7 h-7 text-blue-400" />
           </div>
-          <h3 className="text-base font-bold text-gray-800 mb-1">Import your client list to get started</h3>
+          <h3 className="text-base font-bold text-gray-800 mb-1">Import your trade accounts to get started</h3>
           <p className="text-sm text-gray-500 max-w-sm mb-6">
-            Export a CSV from Booksy, Mindbody, Phorest, or Fresha and drop it here. PopbackAI will instantly analyze your client base and generate retention strategies.
+            Export a CSV from QuickBooks, Sage, NetSuite, Unleashed, Cin7, or Shopify B2B and drop it here. PopbackAI will instantly analyze your account base and generate reactivation drafts.
           </p>
           <Link href="/dashboard/clients">
             <Button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-2">
               <UploadCloud className="w-4 h-4" />
-              Import Client CSV
+              Import Account CSV
             </Button>
           </Link>
         </div>
@@ -388,7 +388,7 @@ export default function DashboardPage() {
             <div className="grid sm:grid-cols-3 gap-4">
               {[
                 { label: 'AI Consultant', href: '/dashboard/consultant', icon: Brain, color: 'bg-blue-600' },
-                { label: 'Import Client CSV', href: '/dashboard/clients', icon: UploadCloud, color: 'bg-emerald-600' },
+                { label: 'Import Account CSV', href: '/dashboard/clients', icon: UploadCloud, color: 'bg-emerald-600' },
                 { label: 'Launch Campaign', href: '/dashboard/campaigns', icon: Repeat, color: 'bg-amber-500' },
               ].map((action) => (
                 <Link key={action.href} href={action.href}>
