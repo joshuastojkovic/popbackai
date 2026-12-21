@@ -7,6 +7,62 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
 };
 
+const SEGMENT_DAYS: Record<string, number> = {
+  lapsed_60: 60,
+  lapsed_90: 90,
+  lapsed_180: 180,
+  lapsed_365: 365,
+  all_lapsed: 60,
+};
+
+const NEXT_TIER: Record<string, number> = {
+  lapsed_60: 90,
+  lapsed_90: 180,
+  lapsed_180: 365,
+};
+
+const DAY_MS = 86400000;
+
+function daysSinceDate(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / DAY_MS);
+}
+
+// Mirrors lib/csvParser isAccountLapsed: an account is lapsed when days since
+// last order exceeds its own reorder cycle, falling back to 60+ days.
+function isAccountLapsed(days: number, orderFrequencyDays: number | null | undefined): boolean {
+  if (orderFrequencyDays && orderFrequencyDays > 0) return days > orderFrequencyDays;
+  return days >= 60;
+}
+
+function accountPassesSegment(
+  days: number,
+  orderFrequencyDays: number | null | undefined,
+  segment: string
+): boolean {
+  const min = SEGMENT_DAYS[segment] ?? 60;
+  if (days < min) return false;
+  const max = NEXT_TIER[segment];
+  if (max !== undefined && days >= max) return false;
+  return isAccountLapsed(days, orderFrequencyDays);
+}
+
+function replaceTags(
+  template: string,
+  vars: Record<string, string>
+): string {
+  return template
+    .replace(/\{\{first_name\}\}/g, vars.first_name)
+    .replace(/\{\{last_service\}\}/g, vars.last_service)
+    .replace(/\{\{favorite_barber\}\}/g, vars.rep)
+    .replace(/\{\{days_since_visit\}\}/g, vars.days_since)
+    .replace(/\{\{days_since_order\}\}/g, vars.days_since)
+    .replace(/\{\{company_name\}\}/g, vars.company_name)
+    .replace(/\{\{last_order\}\}/g, vars.last_sku)
+    .replace(/\[Name\]/g, vars.first_name);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -21,7 +77,6 @@ Deno.serve(async (req: Request) => {
 
     // ── Review Booster mode ──────────────────────────────────────────────
     if (body.reviewBooster) {
-      // Get the user's Google review URL from their profile
       const authHeader = req.headers.get("Authorization");
       if (!authHeader) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -41,7 +96,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("google_review_url, business_name, review_email_subject, review_email_body")
+        .select("google_review_url, business_name, review_email_subject, review_email_body, review_booster_sent")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -52,8 +107,6 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      // Allow the caller to override the subject/body for this send,
-      // otherwise fall back to the saved template, then to a sensible default.
       const businessName = profile.business_name ?? "us";
       const defaultSubject = `How was your visit to ${businessName}?`;
       const defaultBody =
@@ -66,13 +119,13 @@ Deno.serve(async (req: Request) => {
       const subject = (body.subject ?? profile.review_email_subject ?? defaultSubject).trim();
       const templateBody = (body.body ?? profile.review_email_body ?? defaultBody).trim();
 
-      // Fetch active clients (visited within 60 days) who haven't been asked for a review yet
-      const cutoff = new Date(Date.now() - 60 * 86400000).toISOString().split("T")[0];
+      // Recent active accounts (ordered within 60 days) who haven't been asked yet
+      const cutoff = new Date(Date.now() - 60 * DAY_MS).toISOString().split("T")[0];
       const { data: clients, error: clientErr } = await supabase
         .from("clients")
-        .select("id, name, email")
+        .select("id, company_name, name, email, last_order_date")
         .not("email", "is", null)
-        .gte("last_visit_date", cutoff)
+        .gte("last_order_date", cutoff)
         .eq("review_requested", false);
 
       if (clientErr) {
@@ -95,8 +148,9 @@ Deno.serve(async (req: Request) => {
       const sentIds: string[] = [];
 
       for (const client of emailClients) {
-        const personalisedSubject = subject.replace(/\[Name\]/g, client.name ?? "there");
-        const textBody = templateBody.replace(/\[Name\]/g, client.name ?? "there");
+        const contactName = client.company_name ?? client.name ?? "there";
+        const personalisedSubject = subject.replace(/\[Name\]/g, contactName.split(" ")[0]);
+        const textBody = templateBody.replace(/\[Name\]/g, contactName.split(" ")[0]);
 
         const emailPayload = {
           from: "hello@popbackai.com",
@@ -124,7 +178,6 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      // Mark clients as review_requested and update booster counter
       if (sentIds.length > 0) {
         await supabase
           .from("clients")
@@ -148,7 +201,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // ── Campaign mode (existing) ──────────────────────────────────────────
+    // ── Campaign mode ─────────────────────────────────────────────────────
     const { campaignId } = body;
     if (!campaignId) {
       return new Response(JSON.stringify({ error: "campaignId is required" }), {
@@ -157,9 +210,6 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Extract user ID from the auth token so we can set user_id on recipient rows.
-    // The service role key bypasses RLS but auth.uid() returns NULL, so the
-    // DEFAULT auth.uid() on user_id would violate NOT NULL — we set it explicitly.
     const authHeader = req.headers.get("Authorization");
     let userId: string | null = null;
     if (authHeader) {
@@ -181,36 +231,11 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const segmentDays: Record<string, number> = {
-      lapsed_60: 60,
-      lapsed_90: 90,
-      lapsed_180: 180,
-      lapsed_365: 365,
-      all_lapsed: 60,
-    };
-    const minDays = segmentDays[campaign.target_segment] ?? 60;
-    const cutoff = new Date(Date.now() - minDays * 86400000).toISOString().split("T")[0];
-
-    let query = supabase
+    // Fetch all accounts with emails, then apply the shared lapse rule and the
+    // segment window in code — last_visit_date is empty on wholesale imports.
+    const { data: clients, error: clientErr } = await supabase
       .from("clients")
-      .select("id, name, email, preferred_service, preferred_staff, last_visit_date")
-      .not("email", "is", null)
-      .lte("last_visit_date", cutoff);
-
-    if (campaign.target_segment !== "all_lapsed") {
-      const nextTier: Record<string, number> = {
-        lapsed_60: 90,
-        lapsed_90: 180,
-        lapsed_180: 365,
-      };
-      const maxDays = nextTier[campaign.target_segment];
-      if (maxDays) {
-        const upperCutoff = new Date(Date.now() - maxDays * 86400000).toISOString().split("T")[0];
-        query = query.gte("last_visit_date", upperCutoff);
-      }
-    }
-
-    const { data: clients, error: clientErr } = await query;
+      .select("id, name, email, company_name, preferred_service, last_sku_or_category, preferred_staff, rep_name, last_order_date, order_frequency_days");
 
     if (clientErr) {
       return new Response(JSON.stringify({ error: "Failed to fetch clients" }), {
@@ -219,15 +244,27 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const emailClients = (clients ?? []).filter((c) => c.email);
+    const segment = campaign.target_segment as string;
+    const emailClients = (clients ?? []).filter((c) => {
+      if (!c.email) return false;
+      const iso = c.last_order_date ?? c.last_visit_date;
+      const days = daysSinceDate(iso);
+      if (days === null) return false;
+      return accountPassesSegment(days, c.order_frequency_days ?? null, segment);
+    });
+
     if (emailClients.length === 0) {
-      return new Response(JSON.stringify({ sent: 0, message: "No clients with emails in this segment" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      await supabase
+        .from("campaigns")
+        .update({ status: "active", recipient_count: 0, launched_at: campaign.launched_at ?? new Date().toISOString() })
+        .eq("id", campaignId);
+      return new Response(
+        JSON.stringify({ sent: 0, total: 0, message: "No lapsed accounts with an email address match this segment." }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
-    const baseUrl = Deno.env.get("SUPABASE_URL")!.replace(".supabase.co", ".supabase.co");
     const appUrl = Deno.env.get("APP_URL") ?? "https://popbackai.com";
 
     // Step 1: Create recipient rows first so we have IDs for unsubscribe links
@@ -262,24 +299,24 @@ Deno.serve(async (req: Request) => {
       const client = emailClients[i];
       const recipientId = recipientIds[i];
 
-      const firstName = (client.name ?? "there").split(" ")[0];
-      const daysSince = client.last_visit_date
-        ? Math.floor((Date.now() - new Date(client.last_visit_date).getTime()) / 86400000)
-        : null;
+      const iso = client.last_order_date ?? client.last_visit_date;
+      const daysSince = daysSinceDate(iso);
+      const contactName = client.company_name ?? client.name ?? "there";
 
-      let personalised = (campaign.message_body ?? "")
-        .replace(/\{\{first_name\}\}/g, firstName)
-        .replace(/\{\{last_service\}\}/g, client.preferred_service ?? "your appointment")
-        .replace(/\{\{favorite_barber\}\}/g, client.preferred_staff ?? "our team")
-        .replace(/\{\{days_since_visit\}\}/g, daysSince !== null ? String(daysSince) : "a while")
-        .replace(/\[Name\]/g, firstName);
+      const vars: Record<string, string> = {
+        first_name: contactName.split(" ")[0] || "there",
+        last_service: client.last_sku_or_category ?? client.preferred_service ?? "your usual order",
+        rep: client.rep_name ?? client.preferred_staff ?? "our team",
+        days_since: daysSince !== null ? String(daysSince) : "a while",
+        company_name: contactName,
+        last_sku: client.last_sku_or_category ?? client.preferred_service ?? "your usual order",
+      };
 
-      let personalisedSubject = (campaign.message_subject ?? "A message from us")
-        .replace(/\{\{first_name\}\}/g, firstName)
-        .replace(/\{\{last_service\}\}/g, client.preferred_service ?? "your appointment")
-        .replace(/\{\{favorite_barber\}\}/g, client.preferred_staff ?? "our team")
-        .replace(/\{\{days_since_visit\}\}/g, daysSince !== null ? String(daysSince) : "a while")
-        .replace(/\[Name\]/g, firstName);
+      const personalised = replaceTags(campaign.message_body ?? "", vars);
+      const personalisedSubject = replaceTags(
+        campaign.message_subject ?? "A message from us",
+        vars
+      );
 
       const unsubscribeUrl = `${appUrl}/unsubscribe?token=${recipientId}`;
 
