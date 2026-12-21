@@ -1,0 +1,17 @@
+{
+  "projectId": "69442284",
+  "functions": {
+    "resend-webhook": {
+      "hasChanged": false,
+      "hash": "6e5937c9b5bb72c2af1b4cf8623d33702a0f4b14093820174e49781cfe00b59e"
+    },
+    "send-campaign": {
+      "hasChanged": false,
+      "hash": "bd76030356b57fbfef8e67a5886ddeae1fdb10176ad9413e50626936e36410b6"
+    },
+    "generate-reactivation": {
+      "hasChanged": false,
+      "hash": "7090c1f4055cee3b5d722e2808b54bd069951f01465416fcf126871f40188496"
+    }
+  }
+}

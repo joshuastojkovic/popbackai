@@ -1,3 +1,6 @@
+[functions.generate-reactivation]
+verify_jwt = true
+
 [functions.send-campaign]
 verify_jwt = true
 
