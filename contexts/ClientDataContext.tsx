@@ -66,10 +66,25 @@ export function ClientDataProvider({ children }: { children: ReactNode }) {
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
 
   const fetchClients = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('clients')
       .select('id, name, email, phone, last_visit_date, lifetime_spend, preferred_service, preferred_staff, churn_tier, review_requested, review_completed, company_name, contact_name, last_order_date, last_sku_or_category, avg_order_value, order_frequency_days, rep_name');
-    setClients((data ?? []) as AnalyticsClient[]);
+
+    if (error) {
+      console.error('Could not load client data:', error.message);
+      setClients([]);
+      return;
+    }
+
+    const normalized = (data ?? []).map((client) => ({
+      ...client,
+      name: client.company_name ?? client.name,
+      last_visit_date: client.last_order_date ?? client.last_visit_date,
+      lifetime_spend: client.avg_order_value ?? client.lifetime_spend,
+      preferred_service: client.last_sku_or_category ?? client.preferred_service,
+      preferred_staff: client.rep_name ?? client.preferred_staff,
+    }));
+    setClients(normalized as AnalyticsClient[]);
   }, []);
 
   const fetchCampaigns = useCallback(async () => {
