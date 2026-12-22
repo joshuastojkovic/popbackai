@@ -53,9 +53,9 @@ const CHANNEL_CONFIG: Record<Channel, { label: string; icon: typeof Mail; coming
 
 const PERSONALIZATION_TAGS = [
   { tag: '{{first_name}}', label: 'First Name' },
-  { tag: '{{last_service}}', label: 'Last Product / Category' },
-  { tag: '{{favorite_barber}}', label: 'Sales Rep' },
-  { tag: '{{days_since_visit}}', label: 'Days Since Visit' },
+  { tag: '{{last_order}}', label: 'Last Product / Category' },
+  { tag: '{{rep_name}}', label: 'Sales Rep' },
+  { tag: '{{days_since_order}}', label: 'Days Since Last Order' },
 ];
 
 function PriorityBadge({ priority }: { priority: 'high' | 'medium' | 'low' }) {
@@ -124,7 +124,7 @@ export default function ConsultantPage() {
     setRefreshing(true);
     await refresh();
     setRefreshing(false);
-    toast({ title: 'Analysis refreshed', description: `Re-evaluated ${clients.length} clients. ${strategies.length} strategies recommended.` });
+    toast({ title: 'Analysis refreshed', description: `Re-evaluated ${clients.length} trade accounts. ${strategies.length} strategies recommended.` });
   };
 
   const handleSelectStrategy = (s: AiStrategy) => {
@@ -220,9 +220,9 @@ export default function ConsultantPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Brain className="w-5 h-5 text-blue-600" />
-            <h2 className="text-xl font-bold text-gray-900">AI Retention Consultant</h2>
+            <h2 className="text-xl font-bold text-gray-900">AI Account Recovery Advisor</h2>
           </div>
-          <p className="text-sm text-gray-500">Your AI-powered win-back strategist — analyzes your client data and generates personalised recovery campaigns</p>
+          <p className="text-sm text-gray-500">Analyses your trade account data and generates rep-signed reactivation campaigns per cohort</p>
         </div>
         <Button
           variant="outline"
@@ -246,7 +246,7 @@ export default function ConsultantPage() {
             <div className="flex-1">
               <div className="font-bold text-gray-900 text-sm mb-1">AI Analysis Complete</div>
               <p className="text-sm text-gray-600">
-                Analyzed <strong>{clients.length} clients</strong>. Found <strong>{atRiskCount} at-risk</strong> with an estimated <strong>£{recoverableRevenue.toLocaleString()}</strong> in recoverable revenue. {strategies.length} strategies recommended below.
+                Analyzed <strong className="tabular-nums">{clients.length} trade accounts</strong>. Found <strong className="tabular-nums">{atRiskCount} lapsed/overdue</strong> with an estimated <strong className="tabular-nums">£{recoverableRevenue.toLocaleString()}</strong> recoverable pipeline <span className="text-gray-400">(est. 10% reactivation rate)</span>. {strategies.length} strategies recommended below.
               </p>
             </div>
           </div>
@@ -263,9 +263,9 @@ export default function ConsultantPage() {
           <div className="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center mb-4">
             <Check className="w-8 h-8 text-emerald-500" />
           </div>
-          <h3 className="text-base font-bold text-gray-700 mb-1">All clients are active</h3>
+          <h3 className="text-base font-bold text-gray-700 mb-1">All accounts in cycle</h3>
           <p className="text-sm text-gray-400 max-w-xs mb-5">
-            No at-risk clients detected. Import more clients or refresh later as visit patterns change.
+            No lapsed accounts detected. Import more trade accounts or refresh later as reorder windows roll over.
           </p>
           <Link href="/dashboard/clients">
             <Button variant="outline" size="sm" className="gap-1.5">

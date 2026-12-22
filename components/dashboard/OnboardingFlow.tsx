@@ -17,13 +17,14 @@ import {
   Star,
   Repeat,
   Link2,
+  LayoutDashboard,
 } from 'lucide-react';
 
 const steps = [
   { id: 0, label: 'Welcome', icon: Sparkles },
   { id: 1, label: 'Business', icon: Zap },
   { id: 2, label: 'Import', icon: Upload },
-  { id: 3, label: 'Reviews', icon: Star },
+  { id: 3, label: 'Optional tools', icon: Star },
   { id: 4, label: 'Done', icon: CheckCircle },
 ];
 
@@ -106,14 +107,14 @@ export default function OnboardingFlow() {
               </div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">Welcome to PopbackAI!</h2>
               <p className="text-sm text-gray-500 leading-relaxed mb-6">
-                We'll get you set up in just a few minutes. You'll import your client list, set up your review booster, and be ready to launch your first win-back campaign.
+                We'll get you set up in just a few minutes. You'll import your trade accounts, review your lapsed pipeline, and be ready to launch your first reactivation campaign.
               </p>
               <div className="space-y-3 text-left mb-6">
                 {[
-                  { icon: Zap, text: 'Tell us about your business' },
-                  { icon: Upload, text: 'Import your client list' },
-                  { icon: Star, text: 'Set up your Google review link' },
-                  { icon: Repeat, text: 'Launch your first campaign' },
+                  { icon: Zap, text: 'Tell us about your distribution business' },
+                  { icon: Upload, text: 'Import your trade accounts (CSV)' },
+                  { icon: Repeat, text: 'Review your lapsed pipeline' },
+                  { icon: Repeat, text: 'Launch your first reactivation campaign' },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
                     <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center flex-shrink-0">
@@ -144,7 +145,7 @@ export default function OnboardingFlow() {
                   <Input
                     value={businessForm.business_name}
                     onChange={(e) => setBusinessForm((p) => ({ ...p, business_name: e.target.value }))}
-                    placeholder="Glow Hair Studio"
+                    placeholder="Northern Trade Supplies Ltd"
                     className="h-10 border-gray-200"
                   />
                 </div>
@@ -221,7 +222,7 @@ export default function OnboardingFlow() {
             </div>
           )}
 
-          {/* Step 3: Review link */}
+          {/* Step 3: Optional legacy tools */}
           {step === 3 && (
             <div>
               <div className="flex items-center gap-3 mb-4">
@@ -229,12 +230,12 @@ export default function OnboardingFlow() {
                   <Star className="w-6 h-6 text-amber-500" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900">Google Review Link</h2>
-                  <p className="text-sm text-gray-500">Boost your online reputation (optional)</p>
+                  <h2 className="text-xl font-bold text-gray-900">Google Review Link (optional)</h2>
+                  <p className="text-sm text-gray-500">Legacy tool — only needed if you also run a consumer-facing business</p>
                 </div>
               </div>
               <p className="text-sm text-gray-500 leading-relaxed mb-4">
-                Paste your Google Business review link so we can send review requests to your happy clients.
+                Optional. This powers the legacy Review Booster, which lives under Settings. Most wholesale teams skip this step.
               </p>
               <div className="space-y-1.5">
                 <Label className="text-gray-700 font-medium text-sm flex items-center gap-1.5">
@@ -281,13 +282,13 @@ export default function OnboardingFlow() {
               </div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">You're all set!</h2>
               <p className="text-sm text-gray-500 leading-relaxed mb-6">
-                Your account is ready. Head to your dashboard to import clients, launch campaigns, and start winning back lapsed clients.
+                Your account is ready. Head to your dashboard to import trade accounts, review your lapsed pipeline, and launch your first reactivation campaign.
               </p>
               <div className="grid grid-cols-3 gap-3 mb-6">
                 {[
                   { icon: Upload, label: 'Import', href: '/dashboard/clients' },
                   { icon: Repeat, label: 'Campaigns', href: '/dashboard/campaigns' },
-                  { icon: Star, label: 'Reviews', href: '/dashboard/reviews' },
+                  { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard' },
                 ].map((item) => (
                   <div key={item.label} className="p-3 rounded-xl bg-gray-50 text-center">
                     <item.icon className="w-5 h-5 text-blue-600 mx-auto mb-1" />

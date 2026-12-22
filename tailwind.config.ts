@@ -20,6 +20,19 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       colors: {
+        cobalt: {
+          50: '#eef4ff',
+          100: '#dce7fe',
+          200: '#c0d3fd',
+          300: '#94b7fb',
+          400: '#6191f7',
+          500: '#3c6cf2',
+          600: '#1e4de6',
+          700: '#1a3bd4',
+          800: '#1c33ab',
+          900: '#1c3087',
+          950: '#162054',
+        },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

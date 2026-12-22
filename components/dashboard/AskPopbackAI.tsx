@@ -28,7 +28,7 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
       const greeting: ChatMessage = {
         role: 'assistant',
         id: 'greeting',
-        content: `Hi! I'm your AI Retention Consultant. I've analyzed your ${clients.length} clients. Ask me anything about your client data — try a suggested prompt below or type your own question.`,
+        content: `Hi. I'm your AI Account Recovery Advisor. I've analysed your ${clients.length} trade accounts. Ask me anything about your account data — try a suggested prompt below or type your own question.`,
       };
       setMessages([greeting]);
     }
@@ -75,8 +75,8 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
       channel: 'email',
       target_segment: 'all_lapsed',
       target_description: `${targetClients.length} clients from AI chat`,
-      message_subject: 'We miss you — here\'s something special',
-      message_body: 'Hi {{first_name}},\n\nIt\'s been a while since your last visit and we\'d love to see you back.\n\nAs a valued client, we\'d like to offer you a complimentary upgrade on your next appointment. Simply mention this message when you book.\n\nBook now — we can\'t wait to see you.\n\n[Your business name]',
+      message_subject: 'Restock check-in',
+      message_body: 'Hi {{first_name}},\n\nChecking in — it has been {{days_since_order}} days since your last order. Stock is ready to ship on short notice.\n\nReply with quantities or a delivery date and I will send a quote the same day.\n\n{{rep_name}}',
       recipient_count: targetClients.length,
     };
 

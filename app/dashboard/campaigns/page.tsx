@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { isAccountLapsed } from '@/lib/csvParser';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +13,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog';
 import {
@@ -36,8 +34,8 @@ import {
   TrendingUp,
   Zap,
   ChevronRight,
+  ChevronLeft,
   Mail,
-  MessageSquare,
   Clock,
   RefreshCw,
   X,
@@ -48,20 +46,30 @@ import {
   AlertTriangle,
   Trash2,
   XCircle,
-  Calendar,
   Archive,
   RotateCcw,
   EyeOff,
   Eye,
+  ShieldCheck,
+  Send,
+  FileText,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useClientData } from '@/contexts/ClientDataContext';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  accountDaysSinceOrder,
+  accountIsLapsed,
+  accountHistoricalValue,
+  REACTIVATION_RATE,
+} from '@/lib/analytics';
 
 // ── types ────────────────────────────────────────────────────────────────────
 
 type CampaignStatus = 'active' | 'paused' | 'draft' | 'completed' | 'cancelled';
 type Channel = 'email' | 'sms';
 type Segment = 'lapsed_60' | 'lapsed_90' | 'lapsed_180' | 'lapsed_365' | 'all_lapsed';
+type Angle = 'a' | 'b';
 
 type Campaign = {
   id: string;
@@ -84,10 +92,12 @@ type Campaign = {
 
 type ClientRow = {
   id: string;
-  last_visit_date: string | null;
+  email: string | null;
   last_order_date?: string | null;
+  last_visit_date?: string | null;
   order_frequency_days?: number | null;
   avg_order_value?: number | null;
+  last_sku_or_category?: string | null;
 };
 
 type AiRecommendation = {
@@ -96,143 +106,138 @@ type AiRecommendation = {
   clientCount: number;
   contactedCount: number;
   estimatedRevenue: string;
+  historicalValue: number;
   urgency: 'high' | 'medium' | 'low';
   reason: string;
   suggestedSubject: string;
   suggestedBody: string;
 };
 
+// ── shared eligibility (mirrors the edge function and shared selector layer) ──
+
+function accountPassesSegment(client: ClientRow, segment: Segment): boolean {
+  const days = accountDaysSinceOrder(client);
+  if (days === null) return false;
+  if (!accountIsLapsed(client)) return false;
+  const min = segment === 'all_lapsed' ? 60 : { lapsed_60: 60, lapsed_90: 90, lapsed_180: 180, lapsed_365: 365 }[segment];
+  if (days < min) return false;
+  const max = { lapsed_60: 90, lapsed_90: 180, lapsed_180: 365 }[segment as 'lapsed_60' | 'lapsed_90' | 'lapsed_180'];
+  if (max !== undefined && days >= max) return false;
+  return true;
+}
+
+function segmentClients(clients: ClientRow[], segment: Segment, exclude: Set<string>): ClientRow[] {
+  return clients.filter(c => !exclude.has(c.id) && accountPassesSegment(c, segment));
+}
+
+function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function formatPound(n: number): string {
+  return `£${n.toLocaleString('en-GB', { maximumFractionDigits: 0 })}`;
+}
+
 // ── constants ─────────────────────────────────────────────────────────────────
 
-const SEGMENT_OPTIONS: { value: Segment; label: string; days: number }[] = [
-  { value: 'lapsed_60',  label: 'Lapsed 2+ months',   days: 60 },
-  { value: 'lapsed_90',  label: 'Lapsed 3+ months',   days: 90 },
-  { value: 'lapsed_180', label: 'Lapsed 6+ months',   days: 180 },
-  { value: 'lapsed_365', label: 'Lapsed 12+ months',  days: 365 },
-  { value: 'all_lapsed', label: 'All lapsed clients', days: 60 },
+const SEGMENT_OPTIONS: { value: Segment; label: string }[] = [
+  { value: 'lapsed_60',  label: 'Overdue 2–3 months' },
+  { value: 'lapsed_90',  label: 'Lapsed 3–6 months' },
+  { value: 'lapsed_180', label: 'Lapsed 6–12 months' },
+  { value: 'lapsed_365', label: 'Dormant 12+ months' },
+  { value: 'all_lapsed', label: 'All lapsed accounts' },
 ];
 
 const STATUS_CONFIG: Record<CampaignStatus, { label: string; color: string; bg: string; dot: string }> = {
-  active:    { label: 'Active',    color: 'text-emerald-700', bg: 'bg-emerald-50',  dot: 'bg-emerald-500' },
+  active:    { label: 'Sent',      color: 'text-emerald-700', bg: 'bg-emerald-50',  dot: 'bg-emerald-500' },
   paused:    { label: 'Paused',    color: 'text-amber-700',   bg: 'bg-amber-50',    dot: 'bg-amber-400' },
-  draft:     { label: 'Draft',     color: 'text-gray-600',    bg: 'bg-gray-100',    dot: 'bg-gray-400' },
-  completed: { label: 'Completed', color: 'text-blue-700',    bg: 'bg-blue-50',     dot: 'bg-blue-500' },
+  draft:     { label: 'Draft',     color: 'text-slate-600',   bg: 'bg-slate-100',   dot: 'bg-slate-400' },
+  completed: { label: 'Completed', color: 'text-cobalt-700',  bg: 'bg-cobalt-50',   dot: 'bg-cobalt-500' },
   cancelled: { label: 'Cancelled', color: 'text-red-700',     bg: 'bg-red-50',      dot: 'bg-red-500' },
 };
 
 // ── AI recommendation engine (rule-based on real account data) ─────────────────
 
-function accountDaysSince(client: ClientRow): number | null {
-  const iso = client.last_order_date ?? client.last_visit_date;
-  return iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : null;
-}
-
-function accountIsLapsed(client: ClientRow, days: number | null): boolean {
-  if (days === null) return false;
-  return client.last_order_date !== undefined
-    ? isAccountLapsed(days, client.order_frequency_days ?? null)
-    : days >= 60;
-}
-
 function buildRecommendations(clients: ClientRow[], excludeClientIds?: Set<string>): AiRecommendation[] {
   const exclude = excludeClientIds ?? new Set<string>();
-
-  const lapsed60  = clients.filter(c => { const d = accountDaysSince(c); return accountIsLapsed(c, d) && d !== null && d >= 60 && d < 90 && !exclude.has(c.id); });
-  const lapsed90  = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 90 && d < 180 && !exclude.has(c.id); });
-  const lapsed180 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 180 && d < 365 && !exclude.has(c.id); });
-  const lapsed365 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 365 && !exclude.has(c.id); });
-
-  // Count contacted clients per segment for display
-  const contacted60  = clients.filter(c => { const d = accountDaysSince(c); return accountIsLapsed(c, d) && d !== null && d >= 60 && d < 90 && exclude.has(c.id); }).length;
-  const contacted90  = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 90 && d < 180 && exclude.has(c.id); }).length;
-  const contacted180 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 180 && d < 365 && exclude.has(c.id); }).length;
-  const contacted365 = clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 365 && exclude.has(c.id); }).length;
-
-  const avgRevPerClient = 65;
   const recs: AiRecommendation[] = [];
 
-  if (lapsed90.length > 0) {
-    recs.push({
+  const tierDefs: { segment: Segment; label: string; urgency: 'high' | 'medium' | 'low'; reason: (n: number) => string; subject: string; body: string }[] = [
+    {
       segment: 'lapsed_90',
-      label: '3-Month Lapsed Win-Back',
-      clientCount: lapsed90.length,
-      contactedCount: contacted90,
-      estimatedRevenue: `£${(lapsed90.length * avgRevPerClient * 0.28).toFixed(0)}`,
+      label: 'Lapsed Win-Back — Angle B',
       urgency: 'high',
-      reason: `${lapsed90.length} clients haven't been in for 3–6 months — the sweet spot where a timely offer is most likely to bring them back.`,
-      suggestedSubject: 'We miss you — here\'s something special',
-      suggestedBody: `Hi {{first_name}},\n\nIt's been a while since your last visit and we'd love to see you back.\n\nAs a valued client, we'd like to offer you a complimentary upgrade on your next appointment. Simply mention this message when you book.\n\nBook now — we can't wait to see you.\n\n${'[Your business name]'}`,
-    });
-  }
-
-  if (lapsed180.length > 0) {
-    recs.push({
+      reason: (n) => `${n} accounts are 3–6 months past their reorder window — the stage where a margin or price-lock angle is usually needed to shift the order back.`,
+      subject: 'Price lock on your usual range',
+      body: 'Hi {{first_name}},\n\nIt has been {{days_since_order}} days since your last order. I can hold your pricing on the usual range for the next order if it helps.\n\nReply with quantities or a delivery date and I will send a quote the same day.\n\n{{rep_name}}',
+    },
+    {
       segment: 'lapsed_180',
-      label: '6-Month Re-engagement',
-      clientCount: lapsed180.length,
-      contactedCount: contacted180,
-      estimatedRevenue: `£${(lapsed180.length * avgRevPerClient * 0.18).toFixed(0)}`,
+      label: 'Dormant Re-engagement — Angle B',
       urgency: 'medium',
-      reason: `${lapsed180.length} clients are 6–12 months lapsed. A stronger incentive like a discount will be needed to re-engage them.`,
-      suggestedSubject: 'It\'s been too long — 15% off your next visit',
-      suggestedBody: `Hi {{first_name}},\n\nWe've noticed it's been a while since your last appointment and we'd love to welcome you back.\n\nEnjoy 15% off your next visit — just mention this message when you book. Valid for the next 30 days.\n\nWe look forward to seeing you.\n\n${'[Your business name]'}`,
-    });
-  }
-
-  if (lapsed60.length > 0) {
-    recs.push({
+      reason: (n) => `${n} accounts are 6–12 months dormant. A concrete commercial hook (price-lock, margin or lead time) gives the buyer a reason to move the order back.`,
+      subject: 'Lead times improved since your last order',
+      body: 'Hi {{first_name}},\n\nIt has been {{days_since_order}} days since your last order. Lead times and stock position have improved since then.\n\nIf it is useful I can send an updated price list and current availability for the range you were buying.\n\n{{rep_name}}',
+    },
+    {
       segment: 'lapsed_60',
-      label: 'Early Lapse Nudge',
-      clientCount: lapsed60.length,
-      contactedCount: contacted60,
-      estimatedRevenue: `£${(lapsed60.length * avgRevPerClient * 0.35).toFixed(0)}`,
+      label: 'Early Overdue Nudge — Angle A',
       urgency: 'high',
-      reason: `${lapsed60.length} clients are just 2–3 months overdue — a gentle reminder now is the highest-conversion opportunity.`,
-      suggestedSubject: 'Time for your next appointment?',
-      suggestedBody: `Hi {{first_name}},\n\nJust a friendly reminder that it might be time to book your next visit with us.\n\nWe have availability this week — click below to book at a time that suits you.\n\nSee you soon!\n\n${'[Your business name]'}`,
-    });
-  }
-
-  if (lapsed365.length > 0) {
-    recs.push({
+      reason: (n) => `${n} accounts are just 2–3 months overdue — a short restock check-in now is the highest-conversion opportunity.`,
+      subject: 'Restock check-in',
+      body: 'Hi {{first_name}},\n\nChecking in — it has been {{days_since_order}} days since your last order. Stock is ready to ship on short notice.\n\nReply with quantities or a delivery date and I will send a quote the same day.\n\n{{rep_name}}',
+    },
+    {
       segment: 'lapsed_365',
-      label: '12-Month Recovery Campaign',
-      clientCount: lapsed365.length,
-      contactedCount: contacted365,
-      estimatedRevenue: `£${(lapsed365.length * avgRevPerClient * 0.10).toFixed(0)}`,
+      label: 'Dormant Recovery — Angle A',
       urgency: 'low',
-      reason: `${lapsed365.length} clients haven't visited in over a year. A bold win-back offer is the best chance to recover these relationships.`,
-      suggestedSubject: 'We\'d love to have you back — exclusive returning client offer',
-      suggestedBody: `Hi {{first_name}},\n\nWe know it's been a while, and we've missed you.\n\nAs a special welcome back, we're offering 20% off your first appointment when you return. No conditions, just our way of saying we're glad you're back.\n\nBook anytime in the next 60 days.\n\n${'[Your business name]'}`,
+      reason: (n) => `${n} accounts haven't ordered in over a year. One rep-signed re-engagement note is the best chance of recovering the relationship.`,
+      subject: 'Checking in on your account',
+      body: 'Hi {{first_name}},\n\nIt has been {{days_since_order}} days since your last order. I wanted to check whether the account is still active and whether there is anything we should be quoting for.\n\nHappy to send current availability and pricing.\n\n{{rep_name}}',
+    },
+  ];
+
+  for (const tier of tierDefs) {
+    const matched = segmentClients(clients, tier.segment, exclude);
+    if (matched.length === 0) continue;
+    const historicalValue = matched.reduce((s, c) => s + accountHistoricalValue(c), 0);
+    const contactedCount = clients.filter(c => exclude.has(c.id) && accountPassesSegment(c, tier.segment)).length;
+    recs.push({
+      segment: tier.segment,
+      label: tier.label,
+      clientCount: matched.length,
+      contactedCount,
+      historicalValue,
+      estimatedRevenue: formatPound(Math.round(historicalValue * REACTIVATION_RATE)),
+      urgency: tier.urgency,
+      reason: tier.reason(matched.length),
+      suggestedSubject: tier.subject,
+      suggestedBody: tier.body,
     });
   }
 
-  return recs.sort((a, b) => {
-    const order = { high: 0, medium: 1, low: 2 };
-    return order[a.urgency] - order[b.urgency];
-  });
-}
-
-function segmentClientCount(clients: ClientRow[], segment: Segment, excludeClientIds?: Set<string>): number {
-  const exclude = excludeClientIds ?? new Set<string>();
-
-  switch (segment) {
-    case 'lapsed_60':  return clients.filter(c => { const d = accountDaysSince(c); return accountIsLapsed(c, d) && d !== null && d >= 60 && d < 90 && !exclude.has(c.id); }).length;
-    case 'lapsed_90':  return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 90 && d < 180 && !exclude.has(c.id); }).length;
-    case 'lapsed_180': return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 180 && d < 365 && !exclude.has(c.id); }).length;
-    case 'lapsed_365': return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 365 && !exclude.has(c.id); }).length;
-    case 'all_lapsed': return clients.filter(c => { const d = accountDaysSince(c); return d !== null && accountIsLapsed(c, d) && d >= 60 && !exclude.has(c.id); }).length;
-  }
+  const order = { high: 0, medium: 1, low: 2 };
+  return recs.sort((a, b) => order[a.urgency] - order[b.urgency]);
 }
 
 // ── sub-components ────────────────────────────────────────────────────────────
 
 function UrgencyDot({ urgency }: { urgency: 'high' | 'medium' | 'low' }) {
-  const cls = urgency === 'high' ? 'bg-red-500' : urgency === 'medium' ? 'bg-amber-400' : 'bg-blue-400';
+  const cls = urgency === 'high' ? 'bg-red-500' : urgency === 'medium' ? 'bg-amber-400' : 'bg-cobalt-400';
   return <span className={`inline-block w-2 h-2 rounded-full ${cls}`} />;
 }
 
-// ── create campaign modal ──────────────────────────────────────────────────────
+function StatusPill({ status }: { status: CampaignStatus }) {
+  const config = STATUS_CONFIG[status];
+  return (
+    <Badge className={`${config.bg} ${config.color} border border-slate-200 text-xs font-semibold`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${config.dot} mr-1.5 ${status === 'active' ? 'animate-pulse' : ''}`} />
+      {config.label}
+    </Badge>
+  );
+}
+
+// ── 3-stage launch drawer ──────────────────────────────────────────────────────
 
 type CreateModalProps = {
   open: boolean;
@@ -241,63 +246,96 @@ type CreateModalProps = {
   clients: ClientRow[];
   initialRec?: AiRecommendation | null;
   excludeClientIds?: Set<string>;
+  senderEmail: string | null;
 };
 
-function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, excludeClientIds }: CreateModalProps) {
-  const [step, setStep] = useState<'ai' | 'form'>(initialRec ? 'form' : 'ai');
+function LaunchFlow({ open, onClose, onCreated, clients, initialRec, excludeClientIds, senderEmail }: CreateModalProps) {
+  const { toast } = useToast();
+  const [step, setStep] = useState<1 | 2 | 3>(initialRec ? 2 : 1);
   const [selectedRec, setSelectedRec] = useState<AiRecommendation | null>(initialRec ?? null);
-  const recommendations = buildRecommendations(clients, excludeClientIds);
 
   const [name, setName] = useState('');
-  const [channel, setChannel] = useState<Channel>('email');
+  const [channel] = useState<Channel>('email');
   const [segment, setSegment] = useState<Segment>('lapsed_90');
+  const [angle, setAngle] = useState<Angle>('a');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [scheduleEnabled, setScheduleEnabled] = useState(false);
-  const [scheduleDate, setScheduleDate] = useState('');
-  const [scheduleTime, setScheduleTime] = useState('09:00');
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const recommendations = buildRecommendations(clients, excludeClientIds);
+  const recipientCount = segmentClients(clients, segment, excludeClientIds ?? new Set()).length;
+
+  const bodyWords = countWords(body);
+  const subjectChars = subject.length;
+  const bodyHasExclamation = /!/.test(body);
+  const bodyHasBuzzword = /circle back|hope this finds you well|miss you|synergy|unlock/i.test(body);
+
+  const reset = useCallback(() => {
+    setStep(initialRec ? 2 : 1);
+    setSelectedRec(initialRec ?? null);
+    setName('');
+    setSegment('lapsed_90');
+    setAngle('a');
+    setSubject('');
+    setBody('');
+    setError('');
+  }, [initialRec]);
 
   useEffect(() => {
-    if (!open) {
-      setStep(initialRec ? 'form' : 'ai');
-      setSelectedRec(initialRec ?? null);
-      setName('');
-      setChannel('email');
-      setSegment('lapsed_90');
-      setSubject('');
-      setBody('');
-      setScheduleEnabled(false);
-      setScheduleDate('');
-      setScheduleTime('09:00');
-      setError('');
-    }
-  }, [open, initialRec]);
+    if (!open) reset();
+  }, [open, reset]);
 
-  useEffect(() => {
-    if (selectedRec) {
-      setName(selectedRec.label);
-      setSegment(selectedRec.segment);
-      setSubject(selectedRec.suggestedSubject);
-      setBody(selectedRec.suggestedBody);
-    }
-  }, [selectedRec]);
-
-  const recipientCount = segmentClientCount(clients, segment, excludeClientIds);
-
-  const handleSelectRec = (rec: AiRecommendation) => {
+  const applyRec = (rec: AiRecommendation) => {
     setSelectedRec(rec);
-    setStep('form');
+    setName(rec.label);
+    setSegment(rec.segment);
+    setSubject(rec.suggestedSubject);
+    setBody(rec.suggestedBody);
+    setStep(2);
   };
 
-  const handleSkipToForm = () => {
-    setSelectedRec(null);
-    setStep('form');
+  const handleTestSend = async () => {
+    setTesting(true);
+    setError('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
+        setError('Your session has expired. Please sign in again.');
+        setTesting(false);
+        return;
+      }
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/send-campaign`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            testSend: true,
+            subject,
+            body,
+          }),
+        }
+      );
+      const result = await res.json();
+      if (!res.ok) {
+        toast({ title: 'Test email failed', description: result.error ?? 'Unknown error from the email provider.', variant: 'destructive' });
+      } else {
+        toast({ title: 'Test email sent', description: `A rendered preview was sent to ${result.to}. Check your inbox before launching.` });
+      }
+    } catch {
+      toast({ title: 'Test email failed', description: 'Could not reach the email service. Try again.', variant: 'destructive' });
+    }
+    setTesting(false);
   };
 
   const handleSave = async (launch: boolean) => {
-    if (!name.trim()) { setError('Campaign name is required.'); return; }
+    if (!name.trim()) { setError('Campaign name is required.'); setStep(3); return; }
     setSaving(true);
     setError('');
 
@@ -309,9 +347,6 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
     }
 
     const segmentOption = SEGMENT_OPTIONS.find(s => s.value === segment);
-    const scheduledFor = scheduleEnabled && scheduleDate
-      ? new Date(`${scheduleDate}T${scheduleTime}:00`).toISOString()
-      : null;
     const campaignData = {
       user_id: session.user.id,
       name: name.trim(),
@@ -323,12 +358,10 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
       message_body: body.trim() || null,
       recipient_count: recipientCount,
       launched_at: launch ? new Date().toISOString() : null,
-      ...(scheduledFor ? { scheduled_for: scheduledFor } : {}),
     };
     const { data: inserted, error: err } = await supabase.from('campaigns').insert(campaignData).select('id').single();
 
     if (err || !inserted) {
-      console.error('Campaign save failed:', err);
       setError(err?.message ?? 'Could not save the campaign. Please try again.');
       setSaving(false);
       return;
@@ -341,20 +374,32 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${session?.access_token ?? ''}`,
+            Authorization: `Bearer ${session.access_token}`,
           },
-          body: JSON.stringify({ campaignId: inserted.id }),
+          body: JSON.stringify({ campaignId: inserted.id, angle }),
         }
       );
       const result = await res.json();
       if (!res.ok) {
-        setError(result.error ?? 'Campaign saved but emails could not be sent. Check your Resend API key.');
+        setError(result.error ?? 'Campaign saved but emails could not be sent. Check your email provider settings.');
         setSaving(false);
         onCreated();
         return;
       }
-      // Success — campaign sent
-      // Toast is handled by parent page via onCreated/fetchData
+      if (result.sent === 0 && result.message) {
+        toast({ title: 'No emails sent', description: result.message, variant: 'destructive' });
+      } else if (result.failed > 0) {
+        toast({
+          title: `Sent ${result.sent} of ${result.total}`,
+          description: `${result.failed} failed${result.skipped > 0 ? `, ${result.skipped} skipped (do-not-contact)` : ''}. First failure: ${result.errors?.[0] ?? 'unknown'}`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Campaign launched',
+          description: `${result.sent} emails sent.${result.skipped > 0 ? ` ${result.skipped} skipped on the do-not-contact list.` : ''}`,
+        });
+      }
     }
 
     onCreated();
@@ -362,33 +407,56 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
     setSaving(false);
   };
 
+  const steps = [
+    { n: 1 as const, label: 'Cohort & Angle' },
+    { n: 2 as const, label: 'Message Inspector' },
+    { n: 3 as const, label: 'Guardrails & Launch' },
+  ];
+
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6 pb-0">
-          <DialogTitle className="text-lg font-bold text-gray-900">
-            {step === 'ai' ? 'AI Recommendations' : 'Campaign Details'}
-          </DialogTitle>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {step === 'ai'
-              ? 'Your AI Consultant has analyzed your client list. Here are the best win-back opportunities right now.'
-              : 'Customise your white-label campaign before launching.'}
-          </p>
+          <DialogTitle className="text-lg font-bold text-slate-900">New Reactivation Campaign</DialogTitle>
+          <DialogDescription className="text-sm text-slate-500 mt-0.5">
+            {step === 1 && 'Pick a lapsed cohort and the draft angle to send.'}
+            {step === 2 && 'Inspect and edit the rendered message. Keep it under 80 words.'}
+            {step === 3 && 'Run the pre-launch checks, send a test, then launch.'}
+          </DialogDescription>
+
+          {/* Stepper */}
+          <div className="flex items-center gap-2 mt-4">
+            {steps.map((s, i) => (
+              <div key={s.n} className="flex items-center gap-2 flex-1">
+                <button
+                  onClick={() => s.n < step && setStep(s.n)}
+                  className={`flex items-center gap-2 text-xs font-semibold ${s.n === step ? 'text-cobalt-700' : s.n < step ? 'text-emerald-600 cursor-pointer' : 'text-slate-300'}`}
+                >
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] border ${
+                    s.n === step ? 'bg-cobalt-600 text-white border-cobalt-600' : s.n < step ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-slate-50 text-slate-300 border-slate-200'
+                  }`}>
+                    {s.n < step ? <Check className="w-3 h-3" /> : s.n}
+                  </span>
+                  <span className="hidden sm:inline">{s.label}</span>
+                </button>
+                {i < steps.length - 1 && <div className={`h-px flex-1 ${s.n < step ? 'bg-emerald-200' : 'bg-slate-100'}`} />}
+              </div>
+            ))}
+          </div>
         </DialogHeader>
 
         <div className="px-6 pb-6 pt-4 space-y-4">
-
-          {/* ── STEP 1: AI recommendations ── */}
-          {step === 'ai' && (
+          {/* ── STEP 1: cohort + angle ── */}
+          {step === 1 && (
             <>
               {recommendations.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-                    <Users className="w-7 h-7 text-gray-300" />
+                  <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
+                    <Users className="w-7 h-7 text-slate-300" />
                   </div>
-                  <h3 className="font-bold text-gray-700 mb-1">No lapsed clients yet</h3>
-                  <p className="text-sm text-gray-400 max-w-xs">
-                    Import your client list first and AI recommendations will appear based on their visit history.
+                  <h3 className="font-bold text-slate-700 mb-1">No lapsed cohorts</h3>
+                  <p className="text-sm text-slate-400 max-w-xs">
+                    Import your trade accounts first and recommendations will appear based on their order history.
                   </p>
                 </div>
               ) : (
@@ -396,51 +464,51 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
                   {recommendations.map((rec) => (
                     <button
                       key={rec.segment}
-                      onClick={() => handleSelectRec(rec)}
-                      className="w-full text-left p-4 rounded-xl border border-gray-100 hover:border-blue-200 hover:bg-blue-50/40 transition-all group"
+                      onClick={() => applyRec(rec)}
+                      className="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-cobalt-300 hover:bg-cobalt-50/40 transition-all group"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3 flex-1 min-w-0">
-                          <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <Sparkles className="w-4.5 h-4.5 text-blue-600 w-5 h-5" />
+                          <div className="w-9 h-9 rounded-lg bg-cobalt-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <Sparkles className="w-5 h-5 text-cobalt-600" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
-                              <span className="font-bold text-gray-900 text-sm">{rec.label}</span>
+                              <span className="font-bold text-slate-900 text-sm">{rec.label}</span>
                               <UrgencyDot urgency={rec.urgency} />
-                              <span className="text-xs text-gray-400 capitalize">{rec.urgency} priority</span>
+                              <span className="text-xs text-slate-400">{rec.urgency} priority</span>
                             </div>
-                            <p className="text-xs text-gray-500 leading-relaxed">{rec.reason}</p>
+                            <p className="text-xs text-slate-500 leading-relaxed">{rec.reason}</p>
                             <div className="flex items-center gap-4 mt-2">
-                              <span className="text-xs font-semibold text-gray-700">
-                                <span className="text-blue-600">{rec.clientCount}</span> clients
+                              <span className="text-xs font-semibold text-slate-700 tabular-nums">
+                                <span className="text-cobalt-600">{rec.clientCount}</span> accounts
                               </span>
                               {rec.contactedCount > 0 && (
-                                <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                                <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1 tabular-nums">
                                   <Check className="w-3 h-3" />
-                                  {rec.contactedCount} already contacted
+                                  <span className="tabular-nums">{rec.contactedCount}</span> already contacted
                                 </span>
                               )}
-                              <span className="text-xs font-semibold text-emerald-700">
-                                ~{rec.estimatedRevenue} estimated
+                              <span className="text-xs font-semibold text-emerald-700 tabular-nums">
+                                ~{rec.estimatedRevenue} pipeline <span className="font-normal text-slate-400">(10%)</span>
                               </span>
                             </div>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors flex-shrink-0 mt-1" />
+                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-cobalt-500 transition-colors flex-shrink-0 mt-1" />
                       </div>
                     </button>
                   ))}
                 </div>
               )}
 
-              <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
-                <span className="text-xs text-gray-400">
-                  Based on {clients.length} clients in your list
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <span className="text-xs text-slate-400 tabular-nums">
+                  Based on {clients.length} trade accounts
                 </span>
                 <button
-                  onClick={handleSkipToForm}
-                  className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                  onClick={() => { setSelectedRec(null); setName(''); setSubject(''); setBody(''); setStep(2); }}
+                  className="text-sm text-cobalt-600 hover:text-cobalt-700 font-medium"
                 >
                   Build manually instead
                 </button>
@@ -448,169 +516,202 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
             </>
           )}
 
-          {/* ── STEP 2: Campaign form ── */}
-          {step === 'form' && (
+          {/* ── STEP 2: message inspector ── */}
+          {step === 2 && (
             <>
               {selectedRec && (
-                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-blue-50 border border-blue-100">
-                  <Sparkles className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-blue-800 font-medium">AI pre-filled this campaign for you — feel free to edit anything.</p>
-                  </div>
-                  <button onClick={() => setStep('ai')} className="text-blue-400 hover:text-blue-600">
+                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-cobalt-50 border border-cobalt-100">
+                  <Sparkles className="w-4 h-4 text-cobalt-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-cobalt-800 font-medium flex-1">
+                    The advisor pre-filled this draft from real account data — edit anything before launch.
+                  </p>
+                  <button onClick={() => setStep(1)} className="text-slate-400 hover:text-slate-600">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
 
-              <div className="space-y-4">
-                {/* Name */}
+              {/* Angle selector */}
+              <div>
+                <Label className="text-xs font-semibold text-slate-700 mb-1.5 block">Draft angle</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    { id: 'a' as Angle, title: 'Angle A — Restock check-in', desc: 'Operational: last SKU, stock ready, days overdue' },
+                    { id: 'b' as Angle, title: 'Angle B — Commercial hook', desc: 'Margin / price-lock / lead-time reason to return' },
+                  ]).map(a => (
+                    <button
+                      key={a.id}
+                      onClick={() => setAngle(a.id)}
+                      className={`text-left p-3 rounded-lg border text-xs transition-all ${
+                        angle === a.id
+                          ? 'border-cobalt-400 bg-cobalt-50 ring-1 ring-cobalt-300'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="font-semibold text-slate-800 mb-0.5">{a.title}</div>
+                      <div className="text-slate-500 leading-relaxed">{a.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-xs font-semibold text-gray-700 mb-1.5 block">Campaign Name</Label>
+                  <Label className="text-xs font-semibold text-slate-700 mb-1.5 block">Campaign name</Label>
                   <Input
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    placeholder="e.g. 3-Month Win-Back"
-                    className="h-10 border-gray-200"
+                    placeholder="e.g. Lapsed Win-Back — Angle B"
+                    className="h-10 border-slate-200"
                   />
                 </div>
-
-                {/* Channel + Segment row */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-xs font-semibold text-gray-700 mb-1.5 block">Channel</Label>
-                    <div className="flex gap-2">
-                      {(['email', 'sms'] as Channel[]).map(ch => (
-                        <button
-                          key={ch}
-                          onClick={() => ch === 'email' && setChannel(ch)}
-                          disabled={ch === 'sms'}
-                          className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all ${
-                            channel === ch
-                              ? 'bg-blue-600 text-white border-blue-600'
-                              : ch === 'sms'
-                                ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed'
-                                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
-                          }`
-                          }
-                        >
-                          {ch === 'email' ? <Mail className="w-3.5 h-3.5" /> : <MessageSquare className="w-3.5 h-3.5" />}
-                          {ch === 'sms' ? 'SMS (Soon)' : ch.toUpperCase()}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label className="text-xs font-semibold text-gray-700 mb-1.5 block">Target Segment</Label>
-                    <select
-                      value={segment}
-                      onChange={e => setSegment(e.target.value as Segment)}
-                      className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      {SEGMENT_OPTIONS.map(s => (
-                        <option key={s.value} value={s.value}>{s.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Recipient count indicator */}
-                <div className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm ${
-                  recipientCount > 0 ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'
-                }`}>
-                  <Target className={`w-4 h-4 flex-shrink-0 ${recipientCount > 0 ? 'text-emerald-600' : 'text-amber-500'}`} />
-                  {recipientCount > 0 ? (
-                    <span className="text-emerald-800 font-medium">
-                      <strong>{recipientCount}</strong> clients match this segment
-                    </span>
-                  ) : (
-                    <span className="text-amber-700">No clients match this segment yet — import your client list first.</span>
-                  )}
-                </div>
-
-                {/* Subject (email only) */}
-                {channel === 'email' && (
-                  <div>
-                    <Label className="text-xs font-semibold text-gray-700 mb-1.5 block">Email Subject</Label>
-                    <Input
-                      value={subject}
-                      onChange={e => setSubject(e.target.value)}
-                      placeholder="e.g. We miss you — here's something special"
-                      className="h-10 border-gray-200"
-                    />
-                  </div>
-                )}
-
-                {/* Message body */}
                 <div>
-                  <Label className="text-xs font-semibold text-gray-700 mb-1.5 block">
-                    Message {channel === 'sms' ? '(SMS)' : '(Email Body)'}
-                  </Label>
-                  <Textarea
-                    value={body}
-                    onChange={e => setBody(e.target.value)}
-                    placeholder="Write your message here... Use {{first_name}} to personalise."
-                    rows={7}
-                    className="border-gray-200 resize-none text-sm"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">Use {'{{first_name}}'} and {'{{last_service}}'} to personalise. Tags are replaced automatically when sending.</p>
+                  <Label className="text-xs font-semibold text-slate-700 mb-1.5 block">Target cohort</Label>
+                  <select
+                    value={segment}
+                    onChange={e => setSegment(e.target.value as Segment)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-cobalt-500"
+                  >
+                    {SEGMENT_OPTIONS.map(s => (
+                      <option key={s.value} value={s.value}>{s.label}</option>
+                    ))}
+                  </select>
                 </div>
+              </div>
 
-                {/* Schedule */}
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={scheduleEnabled}
-                      onChange={(e) => setScheduleEnabled(e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer"
-                    />
-                    <span className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" />
-                      Schedule for later
-                    </span>
-                  </label>
-                  {scheduleEnabled && (
-                    <div className="grid grid-cols-2 gap-3 pl-6">
-                      <div>
-                        <Label className="text-xs text-gray-500 mb-1 block">Date</Label>
-                        <input
-                          type="date"
-                          value={scheduleDate}
-                          onChange={(e) => setScheduleDate(e.target.value)}
-                          min={new Date().toISOString().split('T')[0]}
-                          className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs text-gray-500 mb-1 block">Time</Label>
-                        <input
-                          type="time"
-                          value={scheduleTime}
-                          onChange={(e) => setScheduleTime(e.target.value)}
-                          className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {error && (
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-100 text-red-700 text-xs">
-                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-                    {error}
-                  </div>
+              <div className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm tabular-nums ${
+                recipientCount > 0 ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100'
+              }`}>
+                <Target className={`w-4 h-4 flex-shrink-0 ${recipientCount > 0 ? 'text-emerald-600' : 'text-amber-500'}`} />
+                {recipientCount > 0 ? (
+                  <span className="text-emerald-800 font-medium">
+                    <strong>{recipientCount}</strong> accounts match this cohort
+                  </span>
+                ) : (
+                  <span className="text-amber-700">No lapsed accounts match this cohort yet — import your trade accounts first.</span>
                 )}
               </div>
 
-              {/* Footer actions */}
-              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                <button
-                  onClick={() => setStep('ai')}
-                  className="text-sm text-gray-500 hover:text-gray-700"
+              <div>
+                <Label className="text-xs font-semibold text-slate-700 mb-1.5 block">Email subject</Label>
+                <Input
+                  value={subject}
+                  onChange={e => setSubject(e.target.value)}
+                  placeholder="e.g. Restock check-in"
+                  className="h-10 border-slate-200"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">Message body</Label>
+                  <span className={`text-xs font-semibold tabular-nums ${bodyWords > 80 ? 'text-red-600' : 'text-slate-400'}`}>
+                    {bodyWords} / 80 words
+                  </span>
+                </div>
+                <Textarea
+                  value={body}
+                  onChange={e => setBody(e.target.value)}
+                  placeholder="Write your message... Use {{first_name}}, {{company_name}}, {{last_order}} and {{days_since_order}} to personalise."
+                  rows={8}
+                  className={`border-slate-200 resize-none text-sm ${bodyWords > 80 ? 'border-red-300 focus:ring-red-300' : ''}`}
+                />
+                <p className="text-xs text-slate-400 mt-1">
+                  Tags {'{{first_name}}'}, {'{{company_name}}'}, {'{{last_order}}'}, {'{{rep_name}}'} and {'{{days_since_order}}'} are replaced automatically when sending.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                <button onClick={() => setStep(1)} className="text-sm text-slate-500 hover:text-slate-700 flex items-center gap-1">
+                  <ChevronLeft className="w-4 h-4" /> Back
+                </button>
+                <Button
+                  size="sm"
+                  onClick={() => setStep(3)}
+                  className="bg-cobalt-600 hover:bg-cobalt-700 text-white font-semibold text-xs h-9 gap-1.5"
                 >
-                  ← Back to recommendations
+                  Continue to guardrails <ChevronRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </>
+          )}
+
+          {/* ── STEP 3: guardrails & launch ── */}
+          {step === 3 && (
+            <>
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">Pre-launch checks</div>
+
+                <div className={`flex items-center gap-3 p-3 rounded-lg border ${bodyWords <= 80 ? 'border-emerald-100 bg-emerald-50' : 'border-red-100 bg-red-50'}`}>
+                  {bodyWords <= 80 ? <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" /> : <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                  <div className="text-xs flex-1">
+                    <div className={`font-semibold ${bodyWords <= 80 ? 'text-emerald-800' : 'text-red-700'}`}>Word count</div>
+                    <div className={`${bodyWords <= 80 ? 'text-emerald-700' : 'text-red-600'} tabular-nums`}>{bodyWords} words — limit 80.</div>
+                  </div>
+                  {bodyWords > 80 && <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setStep(2)}>Fix</Button>}
+                </div>
+
+                <div className={`flex items-center gap-3 p-3 rounded-lg border ${!bodyHasExclamation && !bodyHasBuzzword ? 'border-emerald-100 bg-emerald-50' : 'border-amber-100 bg-amber-50'}`}>
+                  {!bodyHasExclamation && !bodyHasBuzzword ? <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />}
+                  <div className="text-xs flex-1">
+                    <div className={`font-semibold ${!bodyHasExclamation && !bodyHasBuzzword ? 'text-emerald-800' : 'text-amber-800'}`}>Tone check</div>
+                    <div className={`${!bodyHasExclamation && !bodyHasBuzzword ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {!bodyHasExclamation && !bodyHasBuzzword ? 'No exclamation marks, no filler phrases.' : 'Found exclamation marks or filler phrases ("miss you", "unlock" etc.) — wholesale drafts read better without them.'}
+                    </div>
+                  </div>
+                  {(bodyHasExclamation || bodyHasBuzzword) && <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setStep(2)}>Fix</Button>}
+                </div>
+
+                <div className={`flex items-center gap-3 p-3 rounded-lg border ${subjectChars > 0 ? 'border-emerald-100 bg-emerald-50' : 'border-red-100 bg-red-50'}`}>
+                  {subjectChars > 0 ? <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" /> : <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                  <div className="text-xs flex-1">
+                    <div className={`font-semibold ${subjectChars > 0 ? 'text-emerald-800' : 'text-red-700'}`}>Subject line</div>
+                    <div className={`${subjectChars > 0 ? 'text-emerald-700' : 'text-red-600'} tabular-nums`}>{subjectChars} characters</div>
+                  </div>
+                  {subjectChars === 0 && <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setStep(2)}>Fix</Button>}
+                </div>
+
+                <div className={`flex items-center gap-3 p-3 rounded-lg border ${recipientCount > 0 ? 'border-emerald-100 bg-emerald-50' : 'border-amber-100 bg-amber-50'}`}>
+                  {recipientCount > 0 ? <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />}
+                  <div className="text-xs flex-1">
+                    <div className={`font-semibold ${recipientCount > 0 ? 'text-emerald-800' : 'text-amber-800'}`}>Recipients & suppression</div>
+                    <div className={`${recipientCount > 0 ? 'text-emerald-700' : 'text-amber-700'} tabular-nums`}>
+                      {recipientCount} accounts will receive this. Addresses on the do-not-contact list are skipped automatically at launch.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 rounded-lg border border-slate-100 bg-slate-50">
+                  <ShieldCheck className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                  <div className="text-xs flex-1">
+                    <div className="font-semibold text-slate-700">Dry-run test email</div>
+                    <div className="text-slate-500">
+                      {senderEmail ? `Sends one rendered copy to ${senderEmail} before you commit the batch.` : 'Sign-in session provides the test recipient.'}
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleTestSend}
+                    disabled={testing}
+                    className="h-8 text-xs gap-1.5"
+                  >
+                    {testing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    {testing ? 'Sending...' : 'Send test to me'}
+                  </Button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-100 text-red-700 text-xs">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                  {error}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button onClick={() => setStep(2)} className="text-sm text-slate-500 hover:text-slate-700 flex items-center gap-1">
+                  <ChevronLeft className="w-4 h-4" /> Back
                 </button>
                 <div className="flex items-center gap-2">
                   <Button
@@ -618,22 +719,20 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
                     size="sm"
                     onClick={() => handleSave(false)}
                     disabled={saving}
-                    className="border-gray-200 text-gray-700 text-xs h-9"
+                    className="border-slate-200 text-slate-700 text-xs h-9"
                   >
-                    Save as draft
+                    <FileText className="w-3.5 h-3.5 mr-1.5" /> Save as draft
                   </Button>
                   <Button
                     size="sm"
-                    onClick={() => handleSave(true)}
-                    disabled={saving || (scheduleEnabled && !scheduleDate)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs h-9 gap-1.5"
+                    onClick={() => setConfirmOpen(true)}
+                    disabled={saving || recipientCount === 0 || bodyWords > 80}
+                    className="bg-cobalt-600 hover:bg-cobalt-700 text-white font-semibold text-xs h-9 gap-1.5"
                   >
                     {saving ? (
-                      <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving...</>
-                    ) : scheduleEnabled ? (
-                      <><Calendar className="w-3.5 h-3.5" /> Schedule</>
+                      <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Launching...</>
                     ) : (
-                      <><Play className="w-3.5 h-3.5" /> Launch now</>
+                      <><Play className="w-3.5 h-3.5" /> Launch batch</>
                     )}
                   </Button>
                 </div>
@@ -641,6 +740,28 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
             </>
           )}
         </div>
+
+        {/* Batch confirmation */}
+        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Launch to {recipientCount} accounts?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {recipientCount} lapsed accounts in “{SEGMENT_OPTIONS.find(s => s.value === segment)?.label}” will receive the {angle === 'a' ? 'Angle A' : 'Angle B'} draft. Do-not-contact addresses are skipped automatically and reported. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => { setConfirmOpen(false); handleSave(true); }}
+                disabled={saving}
+                className="bg-cobalt-600 hover:bg-cobalt-700 text-white"
+              >
+                {saving ? 'Launching...' : 'Confirm launch'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );
@@ -650,6 +771,7 @@ function CreateCampaignModal({ open, onClose, onCreated, clients, initialRec, ex
 
 export default function CampaignsPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const { campaigns: contextCampaigns, refreshCampaigns, refreshClients, contactedClientIds } = useClientData();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [clients, setClients] = useState<ClientRow[]>([]);
@@ -659,36 +781,27 @@ export default function CampaignsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Campaign | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
 
-  // Sync from shared context
-  useEffect(() => {
-    if (contextCampaigns.length > 0 || !loading) {
-      setCampaigns(contextCampaigns as unknown as Campaign[]);
-    }
-  }, [contextCampaigns, loading]);
-
   const fetchData = useCallback(async () => {
     setLoading(true);
 
-    // Recompute conversions for all campaigns with sent emails
-    const { data: activeCampaigns } = await supabase
+    const { data: sentCampaigns } = await supabase
       .from('campaigns')
       .select('id')
       .gt('sent', 0);
 
-    if (activeCampaigns) {
+    if (sentCampaigns) {
       await Promise.all(
-        activeCampaigns.map((c) => supabase.rpc('recompute_campaign_conversions', { campaign_id: c.id }))
+        sentCampaigns.map((c) => supabase.rpc('recompute_campaign_conversions', { campaign_id: c.id }))
       );
     }
 
     const [campaignRes, clientRes] = await Promise.all([
       supabase.from('campaigns').select('*').order('created_at', { ascending: false }),
-      supabase.from('clients').select('id, last_visit_date, last_order_date, order_frequency_days, avg_order_value'),
+      supabase.from('clients').select('id, email, last_visit_date, last_order_date, order_frequency_days, avg_order_value, last_sku_or_category'),
     ]);
     if (!campaignRes.error && campaignRes.data) setCampaigns(campaignRes.data as Campaign[]);
     if (!clientRes.error && clientRes.data) setClients(clientRes.data);
     setLoading(false);
-    // Also refresh shared context for other views
     refreshCampaigns();
     refreshClients();
   }, [refreshCampaigns, refreshClients]);
@@ -720,7 +833,6 @@ export default function CampaignsPage() {
 
   const handleStatusToggle = async (c: Campaign) => {
     if (c.status === 'draft') {
-      // Launch draft — save active then fire emails
       await supabase.from('campaigns').update({ status: 'active', launched_at: new Date().toISOString() }).eq('id', c.id);
       setCampaigns(prev => prev.map(x => x.id === c.id ? { ...x, status: 'active', launched_at: new Date().toISOString() } : x));
       const { data: { session } } = await supabase.auth.getSession();
@@ -737,14 +849,20 @@ export default function CampaignsPage() {
       );
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        // Revert status back to draft since the send failed
         await supabase.from('campaigns').update({ status: 'draft', launched_at: null }).eq('id', c.id);
         setCampaigns(prev => prev.map(x => x.id === c.id ? { ...x, status: 'draft' as CampaignStatus, launched_at: null } : x));
         toast({ title: 'Campaign launch failed', description: result.error ?? 'Please try again.', variant: 'destructive' });
         return;
       }
-      // Success — show confirmation toast and sync all views
-      toast({ title: 'Campaign sent!', description: `${c.recipient_count} clients moved to Active Campaigns.` });
+      if (result.failed > 0) {
+        toast({
+          title: `Sent ${result.sent} of ${result.total}`,
+          description: `${result.failed} failed${result.skipped > 0 ? `, ${result.skipped} skipped (do-not-contact)` : ''}. ${result.errors?.[0] ?? ''}`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({ title: 'Campaign sent', description: `${result.sent} emails delivered.${result.skipped > 0 ? ` ${result.skipped} skipped (do-not-contact).` : ''}` });
+      }
       fetchData();
       return;
     }
@@ -769,7 +887,7 @@ export default function CampaignsPage() {
     { label: 'Active Campaigns', value: String(activeCampaigns), icon: Play },
     { label: 'Total Sent', value: String(totalSent), icon: Mail },
     { label: 'Total Opened', value: String(totalOpened), icon: BarChart3 },
-    { label: 'Clients Re-engaged', value: String(totalConverted), icon: TrendingUp },
+    { label: 'Accounts Re-engaged', value: String(totalConverted), icon: TrendingUp },
   ];
 
   return (
@@ -778,12 +896,12 @@ export default function CampaignsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Win-Back Campaigns</h2>
-          <p className="text-sm text-gray-500 mt-0.5">Launch white-label win-back campaigns to re-engage lapsed clients</p>
+          <h2 className="text-xl font-bold text-slate-900">Reactivation Campaigns</h2>
+          <p className="text-sm text-slate-500 mt-0.5">Launch rep-signed win-back campaigns to lapsed trade accounts</p>
         </div>
         <Button
           onClick={() => { setLaunchRec(null); setShowCreate(true); }}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold self-start sm:self-auto gap-1.5"
+          className="bg-cobalt-600 hover:bg-cobalt-700 text-white font-semibold self-start sm:self-auto gap-1.5"
         >
           <Plus className="w-4 h-4" />
           New Campaign
@@ -793,38 +911,38 @@ export default function CampaignsPage() {
       {/* Summary stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {summaryStats.map((stat) => (
-          <Card key={stat.label} className="border-gray-100 shadow-sm">
+          <Card key={stat.label} className="border-slate-200 shadow-sm">
             <CardContent className="p-5">
-              <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center mb-3">
-                <stat.icon className="w-5 h-5 text-blue-600" />
+              <div className="w-9 h-9 rounded-lg bg-cobalt-50 flex items-center justify-center mb-3">
+                <stat.icon className="w-5 h-5 text-cobalt-600" />
               </div>
-              <div className="text-2xl font-bold text-gray-900">{stat.value}</div>
-              <div className="text-xs text-gray-500 mt-0.5">{stat.label}</div>
+              <div className="text-2xl font-bold text-slate-900 tabular-nums">{stat.value}</div>
+              <div className="text-xs text-slate-500 mt-0.5">{stat.label}</div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* AI recommendation banner — only when there's a real opportunity */}
+      {/* AI recommendation banner */}
       {topRec && (
-        <div className="bg-gradient-to-r from-blue-50 to-blue-100/50 border border-blue-100 rounded-2xl p-5 flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0">
+        <div className="bg-gradient-to-r from-cobalt-50 to-cobalt-100/40 border border-cobalt-100 rounded-2xl p-5 flex items-start gap-4">
+          <div className="w-10 h-10 rounded-xl bg-cobalt-600 flex items-center justify-center flex-shrink-0">
             <Zap className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1">
-            <div className="font-bold text-gray-900 text-sm mb-1">AI Recommendation</div>
-            <p className="text-sm text-gray-600">{topRec.reason} A targeted campaign could recover approximately <strong>{topRec.estimatedRevenue}</strong>.</p>
+            <div className="font-bold text-slate-900 text-sm mb-1">AI Recommendation</div>
+            <p className="text-sm text-slate-600">{topRec.reason} Estimated recoverable pipeline <strong className="tabular-nums">{topRec.estimatedRevenue}</strong> <span className="text-slate-400 text-xs">(10% reactivation on {formatPound(topRec.historicalValue)} historical value)</span>.</p>
             {topRec.contactedCount > 0 && (
               <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
                 <Check className="w-3 h-3" />
-                {topRec.contactedCount} clients in this segment already contacted — excluded from this recommendation.
+                <span className="tabular-nums">{topRec.contactedCount}</span> accounts in this cohort already contacted — excluded from this recommendation.
               </p>
             )}
           </div>
           <Button
             size="sm"
             onClick={() => { setLaunchRec(topRec); setShowCreate(true); }}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold flex-shrink-0 gap-1"
+            className="bg-cobalt-600 hover:bg-cobalt-700 text-white font-semibold flex-shrink-0 gap-1"
           >
             Launch now
             <ChevronRight className="w-3.5 h-3.5" />
@@ -832,15 +950,15 @@ export default function CampaignsPage() {
         </div>
       )}
 
-      {/* All caught up banner — when no recommendations remain */}
+      {/* All caught up banner */}
       {!topRec && !loading && clients.length > 0 && (
         <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-100 rounded-2xl p-5 flex items-start gap-4">
           <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center flex-shrink-0">
             <CheckCircle className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1">
-            <div className="font-bold text-gray-900 text-sm mb-1">All at-risk clients contacted</div>
-            <p className="text-sm text-gray-600">You've reached out to every lapsed client segment. New recommendations will appear as more clients lapse over time — check back after a few weeks.</p>
+            <div className="font-bold text-slate-900 text-sm mb-1">All lapsed cohorts contacted</div>
+            <p className="text-sm text-slate-600">You've reached out to every lapsed account cohort. New recommendations appear as more accounts slip past their reorder window — check back after a few weeks.</p>
           </div>
         </div>
       )}
@@ -850,7 +968,7 @@ export default function CampaignsPage() {
         <div className="flex items-center justify-end">
           <button
             onClick={() => setShowDeleted(!showDeleted)}
-            className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-800 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors"
           >
             {showDeleted ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             {showDeleted ? 'Hide archived' : `Show archived (${deletedCount})`}
@@ -860,64 +978,57 @@ export default function CampaignsPage() {
 
       {/* Campaigns list */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-          <RefreshCw className="w-6 h-6 animate-spin mb-3 text-blue-400" />
+        <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+          <RefreshCw className="w-6 h-6 animate-spin mb-3 text-cobalt-400" />
           <p className="text-sm">Loading campaigns...</p>
         </div>
       ) : visibleCampaigns.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center px-8">
-          <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-            <MessageSquare className="w-8 h-8 text-gray-300" />
+          <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
+            <Mail className="w-8 h-8 text-slate-300" />
           </div>
-          <h3 className="text-base font-bold text-gray-700 mb-1">No campaigns yet</h3>
-          <p className="text-sm text-gray-400 max-w-xs mb-5">
-            Create your first win-back campaign to start re-engaging lapsed clients.
+          <h3 className="text-base font-bold text-slate-700 mb-1">No campaigns yet</h3>
+          <p className="text-sm text-slate-400 max-w-xs mb-5">
+            Create your first reactivation campaign to start winning back lapsed trade accounts.
           </p>
           <Button
             onClick={() => { setLaunchRec(null); setShowCreate(true); }}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-1.5"
+            className="bg-cobalt-600 hover:bg-cobalt-700 text-white font-semibold gap-1.5"
             size="sm"
           >
-            <Plus className="w-4 h-4" /> Create Campaign
+            <Plus className="w-4 h-4" /> New Campaign
           </Button>
         </div>
       ) : (
         <div className="space-y-4">
           {visibleCampaigns.map((c) => {
-            const config = STATUS_CONFIG[c.status];
             const isDeleted = !!c.deleted_at;
             const openRate = c.sent > 0 ? Math.min(100, Math.round((c.opened / c.sent) * 100)) : 0;
             const convRate = c.sent > 0 ? Math.min(100, Math.round((c.converted / c.sent) * 100)) : 0;
 
             return (
-              <Card key={c.id} className="border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+              <Card key={c.id} className="border-slate-200 shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                        c.status === 'active' ? 'bg-emerald-50' : c.status === 'paused' ? 'bg-amber-50' : 'bg-gray-100'
+                        c.status === 'active' ? 'bg-emerald-50' : c.status === 'paused' ? 'bg-amber-50' : 'bg-slate-100'
                       }`}>
-                        {c.channel === 'email'
-                          ? <Mail className={`w-5 h-5 ${c.status === 'active' ? 'text-emerald-600' : 'text-gray-500'}`} />
-                          : <MessageSquare className={`w-5 h-5 ${c.status === 'active' ? 'text-emerald-600' : 'text-gray-500'}`} />
-                        }
+                        <Mail className={`w-5 h-5 ${c.status === 'active' ? 'text-emerald-600' : 'text-slate-500'}`} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-gray-900 text-sm">{c.name}</span>
-                          <Badge className={`${config.bg} ${config.color} border-0 text-xs font-semibold`}>
-                            <div className={`w-1.5 h-1.5 rounded-full ${config.dot} mr-1.5 ${c.status === 'active' ? 'animate-pulse' : ''}`} />
-                            {config.label}
-                          </Badge>
+                          <span className="font-bold text-slate-900 text-sm">{c.name}</span>
+                          <StatusPill status={c.status} />
                         </div>
-                        <p className="text-xs text-gray-400 mt-0.5 truncate">{c.target_description ?? c.target_segment}</p>
+                        <p className="text-xs text-slate-400 mt-0.5 truncate">{c.target_description ?? c.target_segment}</p>
                         <div className="flex items-center gap-3 mt-1 flex-wrap">
-                          <div className="flex items-center gap-1 text-xs text-gray-400">
+                          <div className="flex items-center gap-1 text-xs text-slate-400 tabular-nums">
                             <Users className="w-3 h-3" />
                             {c.recipient_count} recipients
                           </div>
                           {c.launched_at && (
-                            <div className="flex items-center gap-1 text-xs text-gray-400">
+                            <div className="flex items-center gap-1 text-xs text-slate-400">
                               <Clock className="w-3 h-3" />
                               Launched {new Date(c.launched_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                             </div>
@@ -929,16 +1040,16 @@ export default function CampaignsPage() {
                     {/* Stats */}
                     <div className="hidden sm:flex items-center gap-6 flex-shrink-0">
                       <div className="text-center">
-                        <div className="text-sm font-bold text-gray-900">{c.sent}</div>
-                        <div className="text-xs text-gray-400">Sent</div>
+                        <div className="text-sm font-bold text-slate-900 tabular-nums">{c.sent}</div>
+                        <div className="text-xs text-slate-400">Sent</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-sm font-bold text-gray-900">{openRate}%</div>
-                        <div className="text-xs text-gray-400">Opened</div>
+                        <div className="text-sm font-bold text-slate-900 tabular-nums">{openRate}%</div>
+                        <div className="text-xs text-slate-400">Opened</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-sm font-bold text-emerald-600">{convRate}%</div>
-                        <div className="text-xs text-gray-400">Converted</div>
+                        <div className="text-sm font-bold text-emerald-600 tabular-nums">{convRate}%</div>
+                        <div className="text-xs text-slate-400">Re-engaged</div>
                       </div>
                     </div>
 
@@ -949,57 +1060,34 @@ export default function CampaignsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => handleRestoreCampaign(c)}
-                          className="border-blue-200 text-blue-600 hover:bg-blue-50 h-8 text-xs"
+                          className="border-cobalt-200 text-cobalt-600 hover:bg-cobalt-50 h-8 text-xs"
                         >
                           <RotateCcw className="w-3 h-3 mr-1" /> Restore
                         </Button>
                       ) : (
                       <>
                       {c.status === 'active' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleStatusToggle(c)}
-                          className="border-gray-200 text-gray-600 h-8 text-xs"
-                        >
+                        <Button variant="outline" size="sm" onClick={() => handleStatusToggle(c)} className="border-slate-200 text-slate-600 h-8 text-xs">
                           <Pause className="w-3 h-3 mr-1" /> Pause
                         </Button>
                       )}
                       {c.status === 'paused' && (
-                        <Button
-                          size="sm"
-                          onClick={() => handleStatusToggle(c)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white h-8 text-xs"
-                        >
+                        <Button size="sm" onClick={() => handleStatusToggle(c)} className="bg-emerald-600 hover:bg-emerald-700 text-white h-8 text-xs">
                           <Play className="w-3 h-3 mr-1" /> Resume
                         </Button>
                       )}
                       {c.status === 'draft' && (
-                        <Button
-                          size="sm"
-                          onClick={() => handleStatusToggle(c)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white h-8 text-xs"
-                        >
+                        <Button size="sm" onClick={() => handleStatusToggle(c)} className="bg-cobalt-600 hover:bg-cobalt-700 text-white h-8 text-xs">
                           <Play className="w-3 h-3 mr-1" /> Launch
                         </Button>
                       )}
                       {(c.status === 'active' || c.status === 'paused') && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleCancelCampaign(c)}
-                          className="border-red-200 text-red-600 hover:bg-red-50 h-8 text-xs"
-                        >
+                        <Button variant="outline" size="sm" onClick={() => handleCancelCampaign(c)} className="border-red-200 text-red-600 hover:bg-red-50 h-8 text-xs">
                           <XCircle className="w-3 h-3 mr-1" /> Cancel
                         </Button>
                       )}
                       {(c.status === 'paused' || c.status === 'cancelled' || c.status === 'draft' || c.status === 'completed') && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setDeleteTarget(c)}
-                          className="border-gray-200 text-gray-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 h-8 text-xs"
-                        >
+                        <Button variant="outline" size="sm" onClick={() => setDeleteTarget(c)} className="border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 h-8 text-xs">
                           <Archive className="w-3 h-3 mr-1" /> Archive
                         </Button>
                       )}
@@ -1014,13 +1102,14 @@ export default function CampaignsPage() {
         </div>
       )}
 
-      <CreateCampaignModal
+      <LaunchFlow
         open={showCreate}
         onClose={() => { setShowCreate(false); setLaunchRec(null); }}
         onCreated={fetchData}
         clients={clients}
         initialRec={launchRec}
         excludeClientIds={contactedClientIds}
+        senderEmail={user?.email ?? null}
       />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
@@ -1035,7 +1124,7 @@ export default function CampaignsPage() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteTarget && handleDeleteCampaign(deleteTarget)}
-              className="bg-gray-900 hover:bg-gray-800 text-white"
+              className="bg-slate-900 hover:bg-slate-800 text-white"
             >
               Archive
             </AlertDialogAction>

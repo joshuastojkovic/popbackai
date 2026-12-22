@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Users,
   Repeat,
-  Star,
   Settings,
   Zap,
   LogOut,
@@ -22,10 +21,9 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/consultant', label: 'AI Consultant', icon: Brain },
+  { href: '/dashboard/consultant', label: 'AI Account Recovery Advisor', icon: Brain },
   { href: '/dashboard/clients', label: 'Trade Accounts', icon: Users },
   { href: '/dashboard/campaigns', label: 'Reactivation Campaigns', icon: Repeat },
-  { href: '/dashboard/reviews', label: 'Review Booster', icon: Star },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -46,7 +44,7 @@ export default function Sidebar() {
       {/* Logo */}
       <div className={cn('flex items-center h-16 px-4 border-b border-white/10 flex-shrink-0', collapsed ? 'justify-center' : 'justify-between')}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-cobalt-500 flex items-center justify-center flex-shrink-0">
             <Zap className="w-4 h-4 text-white" />
           </div>
           {!collapsed && <span className="text-white font-bold text-lg truncate">PopbackAI</span>}
@@ -84,7 +82,7 @@ export default function Sidebar() {
                 <span className="font-medium text-sm truncate">{item.label}</span>
               )}
               {isActive && !collapsed && (
-                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-blue-400" />
+                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-cobalt-400" />
               )}
             </Link>
           );
@@ -95,7 +93,7 @@ export default function Sidebar() {
       <div className="px-3 pb-4 border-t border-white/10 pt-3 flex-shrink-0">
         {!collapsed && profile && (
           <div className="flex items-center gap-3 px-3 py-2 mb-2">
-            <div className="w-8 h-8 rounded-full bg-blue-500/30 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-cobalt-500/30 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
               {profile.full_name?.[0]?.toUpperCase() ?? profile.email?.[0]?.toUpperCase() ?? 'U'}
             </div>
             <div className="min-w-0">

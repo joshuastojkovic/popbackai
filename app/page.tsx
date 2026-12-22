@@ -342,7 +342,7 @@ export default function LandingPage() {
                 price: '£49',
                 period: '/month',
                 description: 'Perfect for solo operators and small studios',
-                features: ['Up to 500 clients', 'AI Consultant analysis', 'Win-Back Campaigns', 'Email channel', 'Review Booster'],
+                features: ['Up to 500 trade accounts', 'AI Account Recovery Advisor', 'Reactivation Campaigns', 'Email channel', 'CSV / ERP import'],
                 highlighted: false,
               },
               {

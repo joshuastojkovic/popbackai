@@ -131,8 +131,8 @@ export default function DashboardPage() {
             <h2 className="text-2xl font-bold mb-1">{greeting}, {firstName}!</h2>
             <p className="text-blue-200 text-sm">
               {profile?.business_name
-                ? `Here's your AI retention briefing for ${businessName}.`
-                : "Here's your AI retention briefing."}
+                ? `Here's your lapsed-account recovery briefing for ${businessName}.`
+                : "Here's your lapsed-account recovery briefing."}
             </p>
           </div>
           {stats.atRiskClients > 0 && (
@@ -140,7 +140,7 @@ export default function DashboardPage() {
               <AlertTriangle className="w-4 h-4 text-amber-400" />
               <div>
                 <div className="text-white font-bold text-lg leading-none">{stats.atRiskClients}</div>
-                <div className="text-amber-200 text-xs">at-risk clients</div>
+                <div className="text-amber-200 text-xs">lapsed / overdue accounts</div>
               </div>
             </div>
           )}
@@ -172,9 +172,9 @@ export default function DashboardPage() {
           {/* Top-line metrics */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-5">
             {[
-              { label: 'Total Clients Analyzed', value: loading ? '-' : stats.totalClients.toLocaleString(), icon: Users, color: 'text-blue-600', bg: 'bg-blue-50', href: '/dashboard/clients' },
-              { label: 'At-Risk / Lapsed Clients', value: loading ? '-' : stats.atRiskClients.toLocaleString(), icon: AlertTriangle, color: 'text-amber-600', bg: 'bg-amber-50', href: '/dashboard/consultant', note: stats.atRiskClients > 0 ? 'Need attention' : 'All healthy' },
-              { label: 'Est. Recoverable Revenue', value: loading ? '-' : `£${stats.recoverableRevenue.toLocaleString()}`, icon: DollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50', href: '/dashboard/consultant' },
+              { label: 'Total Trade Accounts', value: loading ? '-' : stats.totalClients.toLocaleString(), icon: Users, color: 'text-cobalt-600', bg: 'bg-cobalt-50', href: '/dashboard/clients' },
+              { label: 'Lapsed / Overdue Accounts', value: loading ? '-' : stats.atRiskClients.toLocaleString(), icon: AlertTriangle, color: 'text-amber-600', bg: 'bg-amber-50', href: '/dashboard/consultant', note: stats.atRiskClients > 0 ? 'Need attention' : 'All in cycle' },
+              { label: 'Est. Recoverable Pipeline', value: loading ? '-' : `£${stats.recoverableRevenue.toLocaleString()}`, icon: DollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50', href: '/dashboard/consultant', note: 'Est. 10% reactivation rate' },
               { label: 'Campaign Conversion Rate', value: loading ? '-' : `${stats.conversionRate}%`, icon: Target, color: 'text-blue-600', bg: 'bg-blue-50', href: '/dashboard/campaigns' },
             ].map((stat) => (
               <Link key={stat.label} href={stat.href}>
@@ -183,7 +183,7 @@ export default function DashboardPage() {
                     <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center mb-4`}>
                       <stat.icon className={`w-5 h-5 ${stat.color}`} />
                     </div>
-                    <div className="text-2xl font-bold text-gray-900 mb-0.5">{stat.value}</div>
+                    <div className="text-2xl font-bold text-gray-900 mb-0.5 tabular-nums">{stat.value}</div>
                     <div className="text-sm text-gray-500">{stat.label}</div>
                     {stat.note && (
                       <div className={`text-xs font-medium mt-1 ${stat.note === 'All healthy' ? 'text-emerald-600' : 'text-amber-600'}`}>{stat.note}</div>
@@ -204,9 +204,9 @@ export default function DashboardPage() {
                     <Brain className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg mb-1">Run AI Client Analysis</h3>
+                    <h3 className="font-bold text-lg mb-1">Run AI Account Analysis</h3>
                     <p className="text-blue-100 text-sm max-w-md">
-                      PopbackAI has identified {stats.atRiskClients} at-risk clients with an estimated £{stats.recoverableRevenue.toLocaleString()} in recoverable revenue. Get your personalised retention strategy now.
+                      PopbackAI has identified {stats.atRiskClients} lapsed or overdue accounts with an estimated £{stats.recoverableRevenue.toLocaleString()} recoverable pipeline (10% reactivation assumption). Get your per-cohort reactivation strategy now.
                     </p>
                   </div>
                 </div>
@@ -225,11 +225,11 @@ export default function DashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Churn Segmentation Matrix</h3>
-                <p className="text-xs text-gray-400 mt-0.5">Client breakdown by risk level</p>
+                <h3 className="text-sm font-bold text-gray-900">Account Segmentation Matrix</h3>
+                <p className="text-xs text-gray-400 mt-0.5">Trade accounts by lapse stage</p>
               </div>
               <Link href="/dashboard/clients" className="text-xs text-blue-600 hover:underline flex items-center gap-1">
-                View all clients <ArrowRight className="w-3 h-3" />
+                View all accounts <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -254,10 +254,10 @@ export default function DashboardPage() {
                             <span className={`w-2.5 h-2.5 rounded-full ${config.dot}`} />
                             <span className="text-xs font-semibold text-gray-700">{config.label}</span>
                           </div>
-                          <div className="text-2xl font-bold text-gray-900">{seg.count}</div>
-                          <div className="text-xs text-gray-400 mt-0.5">clients</div>
+                          <div className="text-2xl font-bold text-gray-900 tabular-nums">{seg.count}</div>
+                          <div className="text-xs text-gray-400 mt-0.5">accounts</div>
                           {seg.estimatedRecoverable > 0 && (
-                            <div className="text-xs font-semibold text-emerald-600 mt-2">
+                            <div className="text-xs font-semibold text-emerald-600 mt-2 tabular-nums">
                               ~£{seg.estimatedRecoverable.toLocaleString()}
                             </div>
                           )}
@@ -364,7 +364,7 @@ export default function DashboardPage() {
               { label: 'Total Emails Sent', value: stats.totalSent, icon: Mail, color: 'text-blue-600' },
               { label: 'Total Opens', value: stats.totalOpened, icon: BarChart3, color: 'text-emerald-600' },
               { label: 'Open Rate', value: `${overallOpenRate}%`, icon: Target, color: 'text-amber-600' },
-              { label: 'Clients Re-engaged', value: stats.totalReEngaged, icon: TrendingUp, color: 'text-blue-600' },
+              { label: 'Accounts Re-engaged', value: stats.totalReEngaged, icon: TrendingUp, color: 'text-blue-600' },
             ].map((m) => (
               <Card key={m.label} className="border-gray-100 shadow-sm">
                 <CardContent className="p-4">
@@ -373,7 +373,7 @@ export default function DashboardPage() {
                       <m.icon className={`w-4 h-4 ${m.color}`} />
                     </div>
                     <div>
-                      <div className="text-lg font-bold text-gray-900">{loading ? '-' : m.value}</div>
+                      <div className="text-lg font-bold text-gray-900 tabular-nums">{loading ? '-' : m.value}</div>
                       <div className="text-xs text-gray-400">{m.label}</div>
                     </div>
                   </div>
@@ -387,7 +387,7 @@ export default function DashboardPage() {
             <h3 className="text-sm font-semibold text-gray-700 mb-4">Quick actions</h3>
             <div className="grid sm:grid-cols-3 gap-4">
               {[
-                { label: 'AI Consultant', href: '/dashboard/consultant', icon: Brain, color: 'bg-blue-600' },
+                { label: 'AI Recovery Advisor', href: '/dashboard/consultant', icon: Brain, color: 'bg-cobalt-600' },
                 { label: 'Import Account CSV', href: '/dashboard/clients', icon: UploadCloud, color: 'bg-emerald-600' },
                 { label: 'Launch Campaign', href: '/dashboard/campaigns', icon: Repeat, color: 'bg-amber-500' },
               ].map((action) => (

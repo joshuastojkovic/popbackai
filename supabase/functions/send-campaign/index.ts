@@ -23,14 +23,29 @@ const NEXT_TIER: Record<string, number> = {
 
 const DAY_MS = 86400000;
 
+type Row = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  company_name: string | null;
+  contact_name: string | null;
+  preferred_service: string | null;
+  last_sku_or_category: string | null;
+  preferred_staff: string | null;
+  rep_name: string | null;
+  last_visit_date: string | null;
+  last_order_date: string | null;
+  order_frequency_days: number | null;
+};
+
 function daysSinceDate(iso: string | null | undefined): number | null {
   if (!iso) return null;
   const t = new Date(iso).getTime();
   return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / DAY_MS);
 }
 
-// Mirrors lib/csvParser isAccountLapsed: an account is lapsed when days since
-// last order exceeds its own reorder cycle, falling back to 60+ days.
+// Mirrors lib/csvParser isAccountLapsed: lapsed when days since last order
+// exceeds the account's own reorder cycle, falling back to 60+ days.
 function isAccountLapsed(days: number, orderFrequencyDays: number | null | undefined): boolean {
   if (orderFrequencyDays && orderFrequencyDays > 0) return days > orderFrequencyDays;
   return days >= 60;
@@ -48,19 +63,49 @@ function accountPassesSegment(
   return isAccountLapsed(days, orderFrequencyDays);
 }
 
-function replaceTags(
-  template: string,
-  vars: Record<string, string>
-): string {
+function replaceTags(template: string, vars: Record<string, string>): string {
   return template
     .replace(/\{\{first_name\}\}/g, vars.first_name)
-    .replace(/\{\{last_service\}\}/g, vars.last_service)
-    .replace(/\{\{favorite_barber\}\}/g, vars.rep)
-    .replace(/\{\{days_since_visit\}\}/g, vars.days_since)
-    .replace(/\{\{days_since_order\}\}/g, vars.days_since)
-    .replace(/\{\{company_name\}\}/g, vars.company_name)
+    .replace(/\{\{last_service\}\}/g, vars.last_sku)
     .replace(/\{\{last_order\}\}/g, vars.last_sku)
+    .replace(/\{\{company_name\}\}/g, vars.company_name)
+    .replace(/\{\{rep_name\}\}/g, vars.rep)
+    .replace(/\{\{favorite_barber\}\}/g, vars.rep)
+    .replace(/\{\{days_since_order\}\}/g, vars.days_since)
+    .replace(/\{\{days_since_visit\}\}/g, vars.days_since)
     .replace(/\[Name\]/g, vars.first_name);
+}
+
+function renderVars(row: Row): Record<string, string> {
+  const displayName = row.company_name ?? row.contact_name ?? row.name ?? "there";
+  const daysSince = daysSinceDate(row.last_order_date ?? row.last_visit_date);
+  return {
+    first_name: row.contact_name?.split(" ")[0] ?? displayName.split(" ")[0] ?? "there",
+    company_name: displayName,
+    last_sku: row.last_sku_or_category ?? row.preferred_service ?? "your usual order",
+    rep: row.rep_name ?? row.preferred_staff ?? "our team",
+    days_since: daysSince !== null ? String(daysSince) : "a while",
+  };
+}
+
+async function sendEmail(
+  apiKey: string,
+  payload: { from: string; to: string; subject: string; text: string; html: string }
+): Promise<{ ok: boolean; id: string | null; error: string | null }> {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    const body = await res.json().catch(() => ({}));
+    return { ok: true, id: body.id ?? null, error: null };
+  }
+  const errText = await res.text();
+  return { ok: false, id: null, error: errText };
 }
 
 Deno.serve(async (req: Request) => {
@@ -75,18 +120,75 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // ── Review Booster mode ──────────────────────────────────────────────
-    if (body.reviewBooster) {
-      const authHeader = req.headers.get("Authorization");
-      if (!authHeader) {
+    const authHeader = req.headers.get("Authorization");
+    let user: { id: string; email?: string } | null = null;
+    if (authHeader) {
+      const token = authHeader.replace("Bearer ", "");
+      const { data } = await supabase.auth.getUser(token);
+      user = data.user ? { id: data.user.id, email: data.user.email } : null;
+    }
+
+    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
+
+    // ── Test send mode: render one draft and send it to the logged-in user ──
+    if (body.testSend) {
+      if (!user) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      if (!user.email) {
+        return new Response(JSON.stringify({ error: "Your account has no email address to send the test to." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
 
-      const token = authHeader.replace("Bearer ", "");
-      const { data: { user } } = await supabase.auth.getUser(token);
+      const { data: sample } = await supabase
+        .from("clients")
+        .select("id, name, email, company_name, contact_name, preferred_service, last_sku_or_category, preferred_staff, rep_name, last_visit_date, last_order_date, order_frequency_days")
+        .eq("user_id", user.id)
+        .not("last_order_date", "is", null)
+        .order("last_order_date", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      const sampleRow: Row = sample ?? {
+        id: "", name: null, email: null,
+        company_name: "Acme Trading Co", contact_name: "Sam Buyer",
+        preferred_service: null, last_sku_or_category: body.lastSku ?? "your usual range",
+        preferred_staff: null, rep_name: body.repName ?? null,
+        last_visit_date: null,
+        last_order_date: new Date(Date.now() - 90 * DAY_MS).toISOString().split("T")[0],
+        order_frequency_days: 30,
+      };
+
+      const vars = renderVars(sampleRow);
+      const subject = replaceTags(body.subject ?? "Reactivation draft preview", vars);
+      const text = replaceTags(body.body ?? "", vars);
+
+      const result = await sendEmail(RESEND_API_KEY, {
+        from: "hello@popbackai.com",
+        to: user.email,
+        subject: `[TEST] ${subject}`,
+        text,
+        html: text.replace(/\n/g, "<br>"),
+      });
+
+      if (!result.ok) {
+        return new Response(JSON.stringify({ error: `Resend rejected the test email: ${result.error}` }), {
+          status: 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ sent: 1, to: user.email }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── Review Booster mode (legacy tool) ─────────────────────────────────
+    if (body.reviewBooster) {
       if (!user) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,
@@ -119,7 +221,6 @@ Deno.serve(async (req: Request) => {
       const subject = (body.subject ?? profile.review_email_subject ?? defaultSubject).trim();
       const templateBody = (body.body ?? profile.review_email_body ?? defaultBody).trim();
 
-      // Recent active accounts (ordered within 60 days) who haven't been asked yet
       const cutoff = new Date(Date.now() - 60 * DAY_MS).toISOString().split("T")[0];
       const { data: clients, error: clientErr } = await supabase
         .from("clients")
@@ -142,7 +243,6 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
       let sentCount = 0;
       const errors: string[] = [];
       const sentIds: string[] = [];
@@ -152,29 +252,19 @@ Deno.serve(async (req: Request) => {
         const personalisedSubject = subject.replace(/\[Name\]/g, contactName.split(" ")[0]);
         const textBody = templateBody.replace(/\[Name\]/g, contactName.split(" ")[0]);
 
-        const emailPayload = {
+        const result = await sendEmail(RESEND_API_KEY, {
           from: "hello@popbackai.com",
           to: client.email,
           subject: personalisedSubject,
           text: textBody,
           html: textBody.replace(/\n/g, "<br>"),
-        };
-
-        const res = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${RESEND_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(emailPayload),
         });
 
-        if (res.ok) {
+        if (result.ok) {
           sentCount++;
           sentIds.push(client.id);
         } else {
-          const errBody = await res.text();
-          errors.push(`${client.email}: ${errBody}`);
+          errors.push(`${client.email}: ${result.error}`);
         }
       }
 
@@ -202,20 +292,12 @@ Deno.serve(async (req: Request) => {
     }
 
     // ── Campaign mode ─────────────────────────────────────────────────────
-    const { campaignId } = body;
+    const { campaignId, angle } = body;
     if (!campaignId) {
       return new Response(JSON.stringify({ error: "campaignId is required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-    }
-
-    const authHeader = req.headers.get("Authorization");
-    let userId: string | null = null;
-    if (authHeader) {
-      const token = authHeader.replace("Bearer ", "");
-      const { data: { user } } = await supabase.auth.getUser(token);
-      userId = user?.id ?? null;
     }
 
     const { data: campaign, error: campErr } = await supabase
@@ -231,47 +313,65 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Fetch all accounts with emails, then apply the shared lapse rule and the
-    // segment window in code — last_visit_date is empty on wholesale imports.
-    const { data: clients, error: clientErr } = await supabase
+    const { data: allRows, error: clientErr } = await supabase
       .from("clients")
-      .select("id, name, email, company_name, preferred_service, last_sku_or_category, preferred_staff, rep_name, last_order_date, order_frequency_days");
+      .select("id, name, email, company_name, contact_name, preferred_service, last_sku_or_category, preferred_staff, rep_name, last_visit_date, last_order_date, order_frequency_days")
+      .eq("user_id", campaign.user_id);
 
     if (clientErr) {
-      return new Response(JSON.stringify({ error: "Failed to fetch clients" }), {
+      return new Response(JSON.stringify({ error: "Failed to fetch accounts" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const segment = campaign.target_segment as string;
-    const emailClients = (clients ?? []).filter((c) => {
+    const eligible = (allRows ?? []).filter((c: Row) => {
       if (!c.email) return false;
-      const iso = c.last_order_date ?? c.last_visit_date;
-      const days = daysSinceDate(iso);
+      const days = daysSinceDate(c.last_order_date ?? c.last_visit_date);
       if (days === null) return false;
       return accountPassesSegment(days, c.order_frequency_days ?? null, segment);
     });
 
-    if (emailClients.length === 0) {
+    if (eligible.length === 0) {
       await supabase
         .from("campaigns")
         .update({ status: "active", recipient_count: 0, launched_at: campaign.launched_at ?? new Date().toISOString() })
         .eq("id", campaignId);
       return new Response(
-        JSON.stringify({ sent: 0, total: 0, message: "No lapsed accounts with an email address match this segment." }),
+        JSON.stringify({ sent: 0, total: 0, skipped: 0, message: "No lapsed accounts with an email address match this segment." }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
+    // Suppression check — skip opted-out / bounced addresses
+    const { data: suppressedRows } = await supabase
+      .from("suppressed_emails")
+      .select("email")
+      .eq("user_id", campaign.user_id);
+    const suppressedSet = new Set((suppressedRows ?? []).map((s: { email: string }) => s.email.toLowerCase()));
+
+    const sendable = eligible.filter((c: Row) => !suppressedSet.has(c.email!.toLowerCase()));
+    const skipped = eligible.length - sendable.length;
+
+    if (sendable.length === 0) {
+      await supabase
+        .from("campaigns")
+        .update({ status: "active", recipient_count: 0, launched_at: campaign.launched_at ?? new Date().toISOString() })
+        .eq("id", campaignId);
+      return new Response(
+        JSON.stringify({ sent: 0, total: 0, skipped, message: `All ${skipped} matching accounts are on the do-not-contact list.` }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const appUrl = Deno.env.get("APP_URL") ?? "https://popbackai.com";
 
-    // Step 1: Create recipient rows first so we have IDs for unsubscribe links
-    const recipientInserts = emailClients.map((c) => ({
+    // Step 1: recipient rows for tracking + unsubscribe links
+    const recipientInserts = sendable.map((c: Row) => ({
       campaign_id: campaignId,
       client_id: c.id,
-      user_id: userId ?? campaign.user_id,
+      user_id: user?.id ?? campaign.user_id,
       sent_at: new Date().toISOString(),
     }));
 
@@ -291,98 +391,82 @@ Deno.serve(async (req: Request) => {
       recipientIds.push(...(inserted ?? []).map((r: { id: string }) => r.id));
     }
 
-    // Step 2: Send emails with unsubscribe links
+    // Step 2: send with per-row status
     let sentCount = 0;
-    const errors: string[] = [];
+    const results: { email: string; status: "sent" | "failed"; error?: string }[] = [];
 
-    for (let i = 0; i < emailClients.length; i++) {
-      const client = emailClients[i];
+    for (let i = 0; i < sendable.length; i++) {
+      const client = sendable[i];
       const recipientId = recipientIds[i];
+      const vars = renderVars(client);
 
-      const iso = client.last_order_date ?? client.last_visit_date;
-      const daysSince = daysSinceDate(iso);
-      const contactName = client.company_name ?? client.name ?? "there";
+      // Angle selection: A = subject_a/body_a, B = subject_b/body_b.
+      // Falls back to the campaign's own message fields when angle drafts are absent.
+      const useAngle = angle === "b" ? "b" : "a";
+      const angleSubject = useAngle === "b" ? campaign.subject_b : campaign.subject_a;
+      const angleBody = useAngle === "b" ? campaign.body_b : campaign.body_a;
+      const baseSubject = angleSubject || campaign.message_subject || "A note about your account";
+      const baseBody = angleBody || campaign.message_body || "";
 
-      const vars: Record<string, string> = {
-        first_name: contactName.split(" ")[0] || "there",
-        last_service: client.last_sku_or_category ?? client.preferred_service ?? "your usual order",
-        rep: client.rep_name ?? client.preferred_staff ?? "our team",
-        days_since: daysSince !== null ? String(daysSince) : "a while",
-        company_name: contactName,
-        last_sku: client.last_sku_or_category ?? client.preferred_service ?? "your usual order",
-      };
-
-      const personalised = replaceTags(campaign.message_body ?? "", vars);
-      const personalisedSubject = replaceTags(
-        campaign.message_subject ?? "A message from us",
-        vars
-      );
+      const personalised = replaceTags(baseBody, vars);
+      const personalisedSubject = replaceTags(baseSubject, vars);
 
       const unsubscribeUrl = `${appUrl}/unsubscribe?token=${recipientId}`;
-
       const textBody = personalised + `\n\n---\nDon't want these emails? Unsubscribe: ${unsubscribeUrl}`;
       const htmlBody = personalised.replace(/\n/g, "<br>") +
         `<br><br><div style="margin-top:20px;padding-top:12px;border-top:1px solid #eee;font-size:11px;color:#999;">` +
         `Don't want these emails? <a href="${unsubscribeUrl}" style="color:#999;">Unsubscribe</a></div>`;
 
-      const emailPayload = {
+      const result = await sendEmail(RESEND_API_KEY, {
         from: "hello@popbackai.com",
         to: client.email,
         subject: personalisedSubject,
         text: textBody,
         html: htmlBody,
-      };
-
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(emailPayload),
       });
 
-      if (res.ok) {
+      if (result.ok) {
         sentCount++;
-        const resBody = await res.json();
-        const resendEmailId = resBody.id ?? null;
-        if (!resendEmailId) {
-          console.warn("Resend did not return an email ID for recipient", recipientId);
-        }
+        results.push({ email: client.email, status: "sent" });
         const { error: idUpdateError } = await supabase
           .from("campaign_recipients")
-          .update({ resend_email_id: resendEmailId })
+          .update({ resend_email_id: result.id })
           .eq("id", recipientId);
         if (idUpdateError) {
           console.error("Failed to save resend_email_id for recipient", recipientId, idUpdateError);
         }
       } else {
-        const errBody = await res.text();
-        errors.push(`${client.email}: ${errBody}`);
-        // Remove the recipient row since the email failed
+        results.push({ email: client.email, status: "failed", error: result.error ?? "Unknown Resend error" });
         await supabase.from("campaign_recipients").delete().eq("id", recipientId);
       }
     }
 
-    console.log("Campaign sent:", { campaignId, sentCount, recipientRows: recipientIds.length, errors });
+    const failures = results.filter((r) => r.status === "failed");
 
     await supabase
       .from("campaigns")
       .update({
         status: "active",
         sent: (campaign.sent ?? 0) + sentCount,
-        recipient_count: emailClients.length,
+        recipient_count: sendable.length,
         launched_at: campaign.launched_at ?? new Date().toISOString(),
       })
       .eq("id", campaignId);
 
     return new Response(
-      JSON.stringify({ sent: sentCount, total: emailClients.length, errors }),
+      JSON.stringify({
+        sent: sentCount,
+        total: sendable.length,
+        skipped,
+        failed: failures.length,
+        errors: failures.map((f) => `${f.email}: ${f.error}`),
+        results,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

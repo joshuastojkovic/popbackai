@@ -77,7 +77,7 @@ export default function UnsubscribePage() {
               </div>
               <h1 className="text-xl font-bold text-gray-900 mb-2">You're unsubscribed</h1>
               <p className="text-sm text-gray-500 max-w-xs">
-                You will no longer receive marketing emails from this business through PopbackAI. This won't affect any existing appointments or communications directly with the business.
+                You will no longer receive marketing emails from this business through PopbackAI. This won't affect any orders, invoices, or communications you have directly with the business.
               </p>
             </div>
           )}

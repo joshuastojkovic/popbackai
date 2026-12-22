@@ -23,10 +23,8 @@ import {
   EyeOff,
   Trash2,
   Plug,
-  Webhook,
-  Zap,
   FileText,
-  ExternalLink,
+  Zap,
   Mail,
   MessageSquare,
 } from 'lucide-react';
@@ -213,8 +211,8 @@ export default function SettingsPage() {
                     {profileForm.full_name?.[0]?.toUpperCase() ?? 'U'}
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-gray-900">{profileForm.full_name || 'Your name'}</div>
-                    <div className="text-xs text-gray-400">{profileForm.email}</div>
+                    <div className="text-sm font-semibold text-gray-900">{profileForm.full_name || 'No name set'}</div>
+                    <div className="text-xs text-gray-400">{profileForm.email || 'No email'}</div>
                   </div>
                 </div>
 
@@ -276,7 +274,7 @@ export default function SettingsPage() {
                     <Input
                       value={businessForm.business_name}
                       onChange={(e) => setBusinessForm((p) => ({ ...p, business_name: e.target.value }))}
-                      placeholder="Your business name"
+                      placeholder="Northern Trade Supplies Ltd"
                       className="h-10 border-gray-200"
                     />
                   </div>
@@ -338,24 +336,45 @@ export default function SettingsPage() {
             <div className="space-y-6">
               <Card className="border-gray-100 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-base font-bold text-gray-900">Connected Integrations</CardTitle>
+                  <CardTitle className="text-base font-bold text-gray-900">Email Sending</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-4 p-4 rounded-xl border border-emerald-100 bg-emerald-50">
+                    <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                      <Mail className="w-5 h-5 text-emerald-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-gray-900">Resend</div>
+                      <p className="text-xs text-gray-500 mt-0.5">Active — bulk reactivation campaigns and test sends are delivered through your connected Resend account.</p>
+                    </div>
+                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">Connected</Badge>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-3">
+                    Note: until your own sending domain is verified, emails only deliver to your account address on free/test plans.
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-gray-100 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base font-bold text-gray-900">Coming Soon</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {[
-                    { name: 'Webhooks', icon: Webhook, desc: 'Send campaign events to your own server or automation tools', status: 'Available' },
-                    { name: 'Zapier', icon: Zap, desc: 'Connect to 5,000+ apps — trigger workflows when campaigns are sent', status: 'Available' },
-                    { name: 'Klaviyo', icon: Mail, desc: 'Export campaign scripts directly to your Klaviyo email flows', status: 'Available' },
-                    { name: 'Twilio', icon: MessageSquare, desc: 'Send SMS campaigns through your Twilio account', status: 'Available' },
+                    { name: 'Postmark', icon: Mail, desc: 'Alternative transactional email provider for high-volume sending' },
+                    { name: 'Zapier', icon: Zap, desc: 'Trigger workflows in 5,000+ apps when campaigns are sent' },
+                    { name: 'Klaviyo', icon: Mail, desc: 'Push reactivation drafts straight into your Klaviyo flows' },
+                    { name: 'Twilio (SMS)', icon: MessageSquare, desc: 'SMS reactivation campaigns through your Twilio account' },
                   ].map((integration) => (
-                    <div key={integration.name} className="flex items-center gap-4 p-4 rounded-xl border border-gray-100">
+                    <div key={integration.name} className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 opacity-60">
                       <div className="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
-                        <integration.icon className="w-5 h-5 text-gray-600" />
+                        <integration.icon className="w-5 h-5 text-gray-400" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-semibold text-gray-900">{integration.name}</div>
+                        <div className="text-sm font-semibold text-gray-700">{integration.name}</div>
                         <p className="text-xs text-gray-400 mt-0.5">{integration.desc}</p>
                       </div>
-                      <Badge className="bg-blue-50 text-blue-700 border border-blue-100 text-xs font-semibold">{integration.status}</Badge>
+                      <Badge className="bg-gray-100 text-gray-400 border border-gray-200 text-xs font-semibold">Coming soon — not connected</Badge>
                     </div>
                   ))}
                 </CardContent>
@@ -495,8 +514,8 @@ export default function SettingsPage() {
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm font-semibold text-gray-900">Review booster notifications</div>
-                    <p className="text-xs text-gray-400 mt-0.5">Get notified when review requests are sent or completed.</p>
+                    <div className="text-sm font-semibold text-gray-900">Legacy tool notifications</div>
+                    <p className="text-xs text-gray-400 mt-0.5">Review Booster activity (only if you use that tool).</p>
                   </div>
                   <Switch
                     checked={notifForm.review_notifications}
