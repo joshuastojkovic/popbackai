@@ -16,7 +16,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Zap, Eye, EyeOff, AlertCircle, CheckCircle, Mail } from 'lucide-react';
+import { Zap, Eye, EyeOff, AlertCircle, CheckCircle, Mail, RefreshCw } from 'lucide-react';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -35,35 +35,38 @@ export default function LoginPage() {
   const [inviteSaving, setInviteSaving] = useState(false);
   const [inviteDone, setInviteDone] = useState(false);
   const [inviteError, setInviteError] = useState('');
+  const [inviteChecking, setInviteChecking] = useState(false);
+  const [inviteLinkError, setInviteLinkError] = useState('');
   const { signIn } = useAuth();
   const router = useRouter();
 
-  // Wait for Supabase to consume the invite token before removing it from the URL.
+  // Consume the invite token from the query string, then show the password form.
   useEffect(() => {
-    const hasInviteQuery = window.location.search.includes('invite=1');
-    const hasInviteToken = window.location.hash.includes('type=invite') || window.location.hash.includes('access_token=');
-    if (!hasInviteQuery && !hasInviteToken) return;
-    let mounted = true;
+    const params = new URLSearchParams(window.location.search);
+    const tokenHash = params.get('token_hash');
+    const type = params.get('type');
+    if (!tokenHash || type !== 'invite') return;
 
-    const showInviteForm = (hasSession: boolean) => {
-      if (!mounted || !hasSession) return;
+    let mounted = true;
+    setInviteChecking(true);
+
+    (async () => {
+      const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'invite' });
+      if (!mounted) return;
+      setInviteChecking(false);
+      if (error) {
+        setInviteLinkError(
+          'This invite link is invalid, expired, or has already been used. Ask the administrator to resend the invite.'
+        );
+        window.history.replaceState({}, '', '/login');
+        return;
+      }
       setInviteMode(true);
       window.history.replaceState({}, '', '/login');
-    };
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-        showInviteForm(Boolean(session?.user));
-      }
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      showInviteForm(Boolean(session?.user));
-    });
+    })();
 
     return () => {
       mounted = false;
-      subscription.unsubscribe();
     };
   }, []);
 
@@ -144,7 +147,23 @@ export default function LoginPage() {
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
-          {inviteMode ? (
+          {inviteChecking ? (
+            <div className="flex flex-col items-center text-center py-6">
+              <div className="w-14 h-14 rounded-full bg-copper-50 flex items-center justify-center mb-4">
+                <RefreshCw className="w-6 h-6 animate-spin text-copper-600" />
+              </div>
+              <h3 className="font-bold text-gray-900 mb-1">Verifying your invite...</h3>
+              <p className="text-sm text-gray-500">This will only take a moment.</p>
+            </div>
+          ) : inviteLinkError ? (
+            <div className="flex flex-col items-center text-center py-6">
+              <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mb-4">
+                <AlertCircle className="w-7 h-7 text-red-600" />
+              </div>
+              <h3 className="font-bold text-gray-900 mb-1">Invite link problem</h3>
+              <p className="text-sm text-gray-500">{inviteLinkError}</p>
+            </div>
+          ) : inviteMode ? (
             inviteDone ? (
               <div className="flex flex-col items-center text-center py-6">
                 <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mb-4">
