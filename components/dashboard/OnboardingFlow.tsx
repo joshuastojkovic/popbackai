@@ -74,7 +74,7 @@ export default function OnboardingFlow() {
       <div className="w-full max-w-lg">
         {/* Logo */}
         <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-copper-600 flex items-center justify-center">
             <Zap className="w-5 h-5 text-white" />
           </div>
           <span className="text-2xl font-bold text-gray-900">PopbackAI</span>
@@ -86,13 +86,13 @@ export default function OnboardingFlow() {
             <div key={s.id} className="flex items-center">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                 i <= step
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-copper-600 text-white'
                   : 'bg-gray-200 text-gray-400'
               }`}>
                 {i < step ? <CheckCircle className="w-4 h-4" /> : i + 1}
               </div>
               {i < steps.length - 1 && (
-                <div className={`w-8 h-0.5 mx-1 transition-all ${i < step ? 'bg-blue-600' : 'bg-gray-200'}`} />
+                <div className={`w-8 h-0.5 mx-1 transition-all ${i < step ? 'bg-copper-600' : 'bg-gray-200'}`} />
               )}
             </div>
           ))}
@@ -102,8 +102,8 @@ export default function OnboardingFlow() {
           {/* Step 0: Welcome */}
           {step === 0 && (
             <div className="text-center">
-              <div className="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center mx-auto mb-4">
-                <Sparkles className="w-8 h-8 text-blue-600" />
+              <div className="w-16 h-16 rounded-2xl bg-copper-50 flex items-center justify-center mx-auto mb-4">
+                <Sparkles className="w-8 h-8 text-copper-600" />
               </div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">Welcome to PopbackAI!</h2>
               <p className="text-sm text-gray-500 leading-relaxed mb-6">
@@ -118,7 +118,7 @@ export default function OnboardingFlow() {
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
                     <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center flex-shrink-0">
-                      <item.icon className="w-4 h-4 text-blue-600" />
+                      <item.icon className="w-4 h-4 text-copper-600" />
                     </div>
                     <span className="text-sm font-medium text-gray-700">{item.text}</span>
                   </div>
@@ -126,7 +126,7 @@ export default function OnboardingFlow() {
               </div>
               <Button
                 onClick={() => setStep(1)}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-2"
+                className="w-full bg-copper-600 hover:bg-copper-700 text-white font-semibold gap-2"
               >
                 Let's get started
                 <ArrowRight className="w-4 h-4" />
@@ -154,7 +154,7 @@ export default function OnboardingFlow() {
                   <select
                     value={businessForm.business_type}
                     onChange={(e) => setBusinessForm((p) => ({ ...p, business_type: e.target.value }))}
-                    className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-copper-500"
                   >
                     <option value="">Select type</option>
                     {['Wholesale Distributor', 'Food & Beverage Distribution', 'Industrial & Safety Supplies', 'Packaging & Janitorial Supplies', 'Building Materials', 'Electrical & Plumbing Supplies', 'Retail / E-commerce (B2B)', 'Other'].map((t) => (
@@ -171,7 +171,7 @@ export default function OnboardingFlow() {
                 <Button
                   onClick={() => setStep(2)}
                   disabled={!businessForm.business_name.trim()}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold flex-1 gap-2"
+                  className="bg-copper-600 hover:bg-copper-700 text-white font-semibold flex-1 gap-2"
                 >
                   Continue
                   <ArrowRight className="w-4 h-4" />
@@ -190,9 +190,9 @@ export default function OnboardingFlow() {
               <p className="text-sm text-gray-500 leading-relaxed mb-6">
                 Upload a CSV exported from QuickBooks, Sage, NetSuite, Cin7, or Shopify B2B. We'll automatically detect companies, contacts, last order dates, and SKUs.
               </p>
-              <div className="rounded-xl bg-blue-50 border border-blue-100 p-4 mb-6 text-left">
-                <p className="text-xs text-blue-700 font-medium mb-2">Your CSV should include:</p>
-                <ul className="space-y-1 text-xs text-blue-600">
+              <div className="rounded-xl bg-copper-50 border border-copper-100 p-4 mb-6 text-left">
+                <p className="text-xs text-copper-700 font-medium mb-2">Your CSV should include:</p>
+                <ul className="space-y-1 text-xs text-copper-600">
                   <li>• Company Name (required)</li>
                   <li>• Contact Name (required)</li>
                   <li>• Email (for sending drafts)</li>
@@ -259,7 +259,7 @@ export default function OnboardingFlow() {
                 </Button>
                 <Button
                   onClick={() => setStep(4)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold flex-1 gap-2"
+                  className="bg-copper-600 hover:bg-copper-700 text-white font-semibold flex-1 gap-2"
                 >
                   Continue
                   <ArrowRight className="w-4 h-4" />
@@ -291,7 +291,7 @@ export default function OnboardingFlow() {
                   { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard' },
                 ].map((item) => (
                   <div key={item.label} className="p-3 rounded-xl bg-gray-50 text-center">
-                    <item.icon className="w-5 h-5 text-blue-600 mx-auto mb-1" />
+                    <item.icon className="w-5 h-5 text-copper-600 mx-auto mb-1" />
                     <span className="text-xs font-medium text-gray-600">{item.label}</span>
                   </div>
                 ))}
@@ -299,7 +299,7 @@ export default function OnboardingFlow() {
               <Button
                 onClick={handleComplete}
                 disabled={saving}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-2"
+                className="w-full bg-copper-600 hover:bg-copper-700 text-white font-semibold gap-2"
               >
                 {saving ? 'Finishing up...' : 'Go to dashboard'}
                 <ArrowRight className="w-4 h-4" />

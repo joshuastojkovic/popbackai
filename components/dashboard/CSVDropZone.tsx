@@ -83,11 +83,11 @@ export default function CSVDropZone({ onFileParsed, disabled }: Props) {
         className={cn(
           'relative flex flex-col items-center justify-center w-full rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 p-10 text-center group',
           disabled && 'opacity-50 cursor-not-allowed',
-          state === 'dragging' && 'border-blue-500 bg-blue-50 scale-[1.01]',
+          state === 'dragging' && 'border-copper-500 bg-copper-50 scale-[1.01]',
           state === 'done' && 'border-emerald-400 bg-emerald-50/50 cursor-default',
           state === 'error' && 'border-red-300 bg-red-50/50 cursor-default',
-          state === 'parsing' && 'border-blue-300 bg-blue-50/30 cursor-wait',
-          state === 'idle' && 'border-gray-200 bg-gray-50/50 hover:border-blue-300 hover:bg-blue-50/30',
+          state === 'parsing' && 'border-copper-300 bg-copper-50/30 cursor-wait',
+          state === 'idle' && 'border-gray-200 bg-gray-50/50 hover:border-copper-300 hover:bg-copper-50/30',
         )}
       >
         <input
@@ -102,11 +102,11 @@ export default function CSVDropZone({ onFileParsed, disabled }: Props) {
           <>
             <div className={cn(
               'w-14 h-14 rounded-2xl flex items-center justify-center mb-4 transition-colors',
-              state === 'dragging' ? 'bg-blue-100' : 'bg-gray-100 group-hover:bg-blue-100'
+              state === 'dragging' ? 'bg-copper-100' : 'bg-gray-100 group-hover:bg-copper-100'
             )}>
               <Upload className={cn(
                 'w-6 h-6 transition-colors',
-                state === 'dragging' ? 'text-blue-600' : 'text-gray-400 group-hover:text-blue-600'
+                state === 'dragging' ? 'text-copper-600' : 'text-gray-400 group-hover:text-copper-600'
               )} />
             </div>
             <p className="text-sm font-semibold text-gray-700 mb-1">
@@ -124,8 +124,8 @@ export default function CSVDropZone({ onFileParsed, disabled }: Props) {
           </>
         ) : state === 'parsing' ? (
           <>
-            <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mb-4">
-              <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
+            <div className="w-14 h-14 rounded-2xl bg-copper-50 flex items-center justify-center mb-4">
+              <Loader2 className="w-6 h-6 text-copper-600 animate-spin" />
             </div>
             <p className="text-sm font-semibold text-gray-700">Reading your file...</p>
             <p className="text-xs text-gray-400 mt-1">{filename}</p>

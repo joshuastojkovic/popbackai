@@ -68,7 +68,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-copper-600 flex items-center justify-center">
               <Zap className="w-5 h-5 text-white" />
             </div>
             <span className="text-2xl font-bold text-gray-900">PopbackAI</span>
@@ -95,7 +95,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-11 border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                className="h-11 border-gray-200 focus:border-copper-500 focus:ring-copper-500"
               />
             </div>
 
@@ -105,7 +105,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => { setResetEmail(email); setResetOpen(true); setResetSent(false); setResetError(''); }}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                  className="text-xs text-copper-600 hover:text-copper-700 font-medium"
                 >
                   Forgot password?
                 </button>
@@ -118,7 +118,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="h-11 border-gray-200 focus:border-blue-500 focus:ring-blue-500 pr-10"
+                  className="h-11 border-gray-200 focus:border-copper-500 focus:ring-copper-500 pr-10"
                 />
                 <button
                   type="button"
@@ -133,7 +133,7 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+              className="w-full h-11 bg-copper-600 hover:bg-copper-700 text-white font-semibold"
             >
               {loading ? 'Signing in...' : 'Sign in'}
             </Button>
@@ -142,7 +142,7 @@ export default function LoginPage() {
 
         <p className="text-center text-sm text-gray-500 mt-6">
           Don't have an account?{' '}
-          <Link href="/signup" className="text-blue-600 hover:text-blue-700 font-medium">
+          <Link href="/signup" className="text-copper-600 hover:text-copper-700 font-medium">
             Start your free trial
           </Link>
         </p>
@@ -194,7 +194,7 @@ export default function LoginPage() {
 
           <DialogFooter>
             {resetSent ? (
-              <Button onClick={() => setResetOpen(false)} className="bg-blue-600 hover:bg-blue-700 text-white w-full">
+              <Button onClick={() => setResetOpen(false)} className="bg-copper-600 hover:bg-copper-700 text-white w-full">
                 Close
               </Button>
             ) : (
@@ -205,7 +205,7 @@ export default function LoginPage() {
                 <Button
                   onClick={handleResetPassword}
                   disabled={resetSending}
-                  className="bg-blue-600 hover:bg-blue-700 text-white flex-1"
+                  className="bg-copper-600 hover:bg-copper-700 text-white flex-1"
                 >
                   {resetSending ? 'Sending...' : 'Send reset link'}
                 </Button>

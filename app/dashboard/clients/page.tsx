@@ -137,8 +137,8 @@ function formatDaysAgo(days: number | null) {
 function SortIcon({ field, active, dir }: { field: string; active: boolean; dir: SortDir }) {
   if (!active) return <ChevronsUpDown className="w-3.5 h-3.5 text-gray-300" />;
   return dir === 'asc'
-    ? <ChevronUp className="w-3.5 h-3.5 text-blue-600" />
-    : <ChevronDown className="w-3.5 h-3.5 text-blue-600" />;
+    ? <ChevronUp className="w-3.5 h-3.5 text-copper-600" />
+    : <ChevronDown className="w-3.5 h-3.5 text-copper-600" />;
 }
 
 type ExportRow = {
@@ -570,7 +570,7 @@ export default function TradeAccountListPage() {
           <Button
             size="sm"
             onClick={() => { setImportExpanded((v) => !v); setParseResult(null); setPendingAccounts([]); }}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-1.5"
+            className="bg-copper-600 hover:bg-copper-700 text-white font-semibold gap-1.5"
           >
             <Package className="w-4 h-4" />
             {importExpanded ? 'Hide import' : 'Import CSV'}
@@ -593,7 +593,7 @@ export default function TradeAccountListPage() {
       {/* Import panel */}
       <div className={`grid transition-all duration-300 ease-in-out ${importExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
         <div className="overflow-hidden">
-        <Card className="border-blue-100 shadow-sm">
+        <Card className="border-copper-100 shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div>
@@ -656,11 +656,11 @@ export default function TradeAccountListPage() {
 
             {/* Recovered revenue potential banner */}
             {parseResult && pendingAccounts.length > 0 && (
-              <div className="rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-5">
+              <div className="rounded-xl border border-copper-200 bg-gradient-to-r from-copper-50 to-indigo-50 p-5">
                 <div className="flex items-center gap-2 mb-4">
-                  <TrendingUp className="w-4 h-4 text-blue-600" />
+                  <TrendingUp className="w-4 h-4 text-copper-600" />
                   <span className="text-sm font-bold text-gray-900">Recovered Revenue Potential</span>
-                  <Badge className="ml-auto bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold">
+                  <Badge className="ml-auto bg-copper-100 text-copper-700 border border-copper-200 text-xs font-semibold">
                     Preview — before spending credits
                   </Badge>
                 </div>
@@ -723,10 +723,10 @@ export default function TradeAccountListPage() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between p-4 rounded-xl bg-blue-50 border border-blue-100">
+                <div className="flex items-center justify-between p-4 rounded-xl bg-copper-50 border border-copper-100">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center">
-                      <Building2 className="w-5 h-5 text-blue-600" />
+                    <div className="w-9 h-9 rounded-lg bg-copper-100 flex items-center justify-center">
+                      <Building2 className="w-5 h-5 text-copper-600" />
                     </div>
                     <div>
                       <div className="text-sm font-bold text-gray-900">
@@ -746,7 +746,7 @@ export default function TradeAccountListPage() {
                       size="sm"
                       onClick={handleConfirmImport}
                       disabled={saving || parseResult.accounts.length === 0}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs h-8 gap-1.5"
+                      className="bg-copper-600 hover:bg-copper-700 text-white font-semibold text-xs h-8 gap-1.5"
                     >
                       {saving
                         ? <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving...</>
@@ -771,7 +771,7 @@ export default function TradeAccountListPage() {
                         const cfg = STATUS_CONFIG[st];
                         return (
                           <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-                            <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 text-xs font-bold flex-shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-copper-100 flex items-center justify-center text-copper-700 text-xs font-bold flex-shrink-0">
                               {a.company_name[0]?.toUpperCase()}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -821,10 +821,10 @@ export default function TradeAccountListPage() {
       {/* Generate Reactivation Pack CTA */}
       {totalCount > 0 && !importExpanded && (
         <div className="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-6 text-white relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-56 h-56 bg-blue-500/10 rounded-full -translate-y-1/3 translate-x-1/4 pointer-events-none" />
+          <div className="absolute top-0 right-0 w-56 h-56 bg-copper-500/10 rounded-full -translate-y-1/3 translate-x-1/4 pointer-events-none" />
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-copper-600 flex items-center justify-center flex-shrink-0">
                 <Sparkles className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -837,7 +837,7 @@ export default function TradeAccountListPage() {
             <Button
               onClick={handleGenerate}
               disabled={generating || accounts.length === 0}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-2 flex-shrink-0"
+              className="bg-copper-600 hover:bg-copper-700 text-white font-semibold gap-2 flex-shrink-0"
             >
               {generating
                 ? <><RefreshCw className="w-4 h-4 animate-spin" /> Writing drafts...</>
@@ -866,7 +866,7 @@ export default function TradeAccountListPage() {
             onClick={() => setStatusFilter(key)}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-medium transition-all ${
               statusFilter === key
-                ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                ? 'bg-copper-600 text-white border-copper-600 shadow-sm'
                 : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -901,7 +901,7 @@ export default function TradeAccountListPage() {
                   key={ang}
                   onClick={() => setAngle(ang)}
                   className={`px-4 py-2 text-xs font-semibold transition-all ${
-                    angle === ang ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                    angle === ang ? 'bg-copper-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
                   }`}
                 >
                   Angle {ang.toUpperCase()}
@@ -919,7 +919,7 @@ export default function TradeAccountListPage() {
       <Card className="border-gray-100 shadow-sm overflow-hidden">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-            <RefreshCw className="w-6 h-6 animate-spin mb-3 text-blue-400" />
+            <RefreshCw className="w-6 h-6 animate-spin mb-3 text-copper-400" />
             <p className="text-sm">Loading your trade accounts...</p>
           </div>
         ) : totalCount === 0 ? (
@@ -933,7 +933,7 @@ export default function TradeAccountListPage() {
             </p>
             <Button
               onClick={() => { setImportExpanded(true); }}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-1.5"
+              className="bg-copper-600 hover:bg-copper-700 text-white font-semibold gap-1.5"
               size="sm"
             >
               <Package className="w-4 h-4" /> Import CSV
@@ -954,7 +954,7 @@ export default function TradeAccountListPage() {
                       type="checkbox"
                       checked={allSelected}
                       onChange={toggleSelectAll}
-                      className="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer"
+                      className="w-4 h-4 rounded border-gray-300 text-copper-600 cursor-pointer"
                     />
                   </th>
                   <th className="text-left px-4 py-3">
@@ -1006,7 +1006,7 @@ export default function TradeAccountListPage() {
                   return (
                     <tr
                       key={a.id}
-                      className={`group transition-colors ${isSelected ? 'bg-blue-50/50' : 'hover:bg-gray-50/50'}`}
+                      className={`group transition-colors ${isSelected ? 'bg-copper-50/50' : 'hover:bg-gray-50/50'}`}
                     >
                       <td className="px-4 py-3.5">
                         <input
@@ -1019,12 +1019,12 @@ export default function TradeAccountListPage() {
                               return next;
                             });
                           }}
-                          className="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer"
+                          className="w-4 h-4 rounded border-gray-300 text-copper-600 cursor-pointer"
                         />
                       </td>
                       <td className="px-4 py-3.5 cursor-pointer" onClick={() => openDetail(a)}>
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 text-xs font-bold flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-copper-100 flex items-center justify-center text-copper-700 text-xs font-bold flex-shrink-0">
                             {(a.company_name ?? a.name)[0]?.toUpperCase()}
                           </div>
                           <div>
@@ -1110,7 +1110,7 @@ export default function TradeAccountListPage() {
                           {hasAnyDrafts && (subject || body) && (
                             <button
                               onClick={(e) => { e.stopPropagation(); copyDraft(a, angle); }}
-                              className="text-gray-300 hover:text-blue-600 transition-colors p-1 rounded"
+                              className="text-gray-300 hover:text-copper-600 transition-colors p-1 rounded"
                               title="Copy Draft"
                             >
                               {copiedId === a.id
@@ -1120,7 +1120,7 @@ export default function TradeAccountListPage() {
                           )}
                           <button
                             onClick={(e) => { e.stopPropagation(); openDetail(a); }}
-                            className="text-gray-300 hover:text-blue-600 transition-colors p-1 rounded"
+                            className="text-gray-300 hover:text-copper-600 transition-colors p-1 rounded"
                             title="View & edit draft"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -1215,7 +1215,7 @@ export default function TradeAccountListPage() {
                             });
                           }}
                           className={`px-3 py-1.5 text-xs font-semibold transition-all ${
-                            detailAngle === ang ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                            detailAngle === ang ? 'bg-copper-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
                           }`}
                         >
                           {ang === 'a' ? 'Angle A' : 'Angle B'}
@@ -1237,10 +1237,10 @@ export default function TradeAccountListPage() {
                           value={detailDraft.body}
                           onChange={(e) => setDetailDraft((p) => ({ ...p, body: e.target.value }))}
                           rows={10}
-                          className="w-full rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                          className="w-full rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-copper-500 resize-none"
                         />
                         <div className="flex items-center gap-2">
-                          <Button size="sm" onClick={saveDetail} className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8">
+                          <Button size="sm" onClick={saveDetail} className="bg-copper-600 hover:bg-copper-700 text-white text-xs h-8">
                             Save draft
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => setDetailEditing(false)} className="border-gray-200 text-xs h-8">
@@ -1287,7 +1287,7 @@ export default function TradeAccountListPage() {
                   ) : (
                     <div className="rounded-xl border border-dashed border-gray-200 p-6 text-center">
                       <p className="text-sm text-gray-400 mb-3">No {detailAngle === 'a' ? 'Angle A' : 'Angle B'} draft generated yet for this account.</p>
-                      <Button size="sm" onClick={handleGenerate} disabled={generating} className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5">
+                      <Button size="sm" onClick={handleGenerate} disabled={generating} className="bg-copper-600 hover:bg-copper-700 text-white text-xs gap-1.5">
                         {generating ? <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Writing...</> : <><Sparkles className="w-3.5 h-3.5" /> Generate Reactivation Pack</>}
                       </Button>
                     </div>

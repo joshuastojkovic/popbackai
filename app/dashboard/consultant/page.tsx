@@ -62,7 +62,7 @@ function PriorityBadge({ priority }: { priority: 'high' | 'medium' | 'low' }) {
   const config = {
     high: { label: 'High Priority', color: 'text-red-700', bg: 'bg-red-50', border: 'border-red-200', dot: 'bg-red-500' },
     medium: { label: 'Medium Priority', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200', dot: 'bg-amber-400' },
-    low: { label: 'Low Priority', color: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-200', dot: 'bg-blue-400' },
+    low: { label: 'Low Priority', color: 'text-copper-700', bg: 'bg-copper-50', border: 'border-copper-200', dot: 'bg-copper-400' },
   };
   const c = config[priority];
   return (
@@ -219,7 +219,7 @@ export default function ConsultantPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Brain className="w-5 h-5 text-blue-600" />
+            <Brain className="w-5 h-5 text-copper-600" />
             <h2 className="text-xl font-bold text-gray-900">AI Account Recovery Advisor</h2>
           </div>
           <p className="text-sm text-gray-500">Analyses your trade account data and generates rep-signed reactivation campaigns per cohort</p>
@@ -238,9 +238,9 @@ export default function ConsultantPage() {
 
       {/* AI Summary Banner */}
       {!loading && atRiskCount > 0 && (
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-5">
+        <div className="bg-gradient-to-r from-copper-50 to-indigo-50 border border-copper-100 rounded-2xl p-5">
           <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-copper-600 flex items-center justify-center flex-shrink-0">
               <Sparkles className="w-5 h-5 text-white" />
             </div>
             <div className="flex-1">
@@ -255,7 +255,7 @@ export default function ConsultantPage() {
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
+          <div className="w-8 h-8 border-2 border-copper-600 border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-sm">Analyzing your client data...</p>
         </div>
       ) : atRiskCount === 0 ? (
@@ -298,7 +298,7 @@ export default function ConsultantPage() {
           {/* LEFT: AI Strategy Recommendations */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <Lightbulb className="w-4 h-4 text-blue-600" />
+              <Lightbulb className="w-4 h-4 text-copper-600" />
               <h3 className="text-sm font-bold text-gray-900">AI Strategy Recommendations</h3>
             </div>
 
@@ -307,7 +307,7 @@ export default function ConsultantPage() {
               const tierConfig = CHURN_TIER_CONFIG[s.tier as ChurnTier];
               const isWhyExpanded = expandedWhy === s.id;
               return (
-                <div key={s.id} className={`rounded-xl border transition-all ${isActive ? 'border-blue-300 bg-blue-50/50 shadow-sm' : 'border-gray-100 hover:border-blue-200 hover:bg-blue-50/30'}`}>
+                <div key={s.id} className={`rounded-xl border transition-all ${isActive ? 'border-copper-300 bg-copper-50/50 shadow-sm' : 'border-gray-100 hover:border-copper-200 hover:bg-copper-50/30'}`}>
                   <button
                     onClick={() => handleSelectStrategy(s)}
                     className="w-full text-left p-4"
@@ -322,7 +322,7 @@ export default function ConsultantPage() {
                     <p className="text-xs text-gray-500 leading-relaxed mb-3">{s.insight}</p>
                     <div className="flex items-center gap-4 flex-wrap">
                       <span className="text-xs font-semibold text-gray-700">
-                        <span className="text-blue-600">{s.clientCount}</span> clients
+                        <span className="text-copper-600">{s.clientCount}</span> clients
                       </span>
                       {s.contactedCount > 0 && (
                         <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
@@ -348,21 +348,21 @@ export default function ConsultantPage() {
                     <div className="mt-1 pt-0 px-4 pb-4">
                       <button
                         onClick={(e) => { e.stopPropagation(); setExpandedWhy(isWhyExpanded ? null : s.id); }}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                        className="flex items-center gap-1.5 text-xs font-semibold text-copper-600 hover:text-copper-700"
                       >
                         <HelpCircle className="w-3.5 h-3.5" />
                         Why this recommendation?
                         {isWhyExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                       </button>
                       {isWhyExpanded && (
-                        <div className="mt-2 p-3 rounded-lg bg-blue-50 border border-blue-100">
+                        <div className="mt-2 p-3 rounded-lg bg-copper-50 border border-copper-100">
                           <p className="text-xs text-gray-600 leading-relaxed">{s.whyExplanation}</p>
                         </div>
                       )}
 
-                      <div className="mt-3 pt-3 border-t border-blue-100">
+                      <div className="mt-3 pt-3 border-t border-copper-100">
                         <div className="flex items-start gap-2">
-                          <Target className="w-3.5 h-3.5 text-blue-600 flex-shrink-0 mt-0.5" />
+                          <Target className="w-3.5 h-3.5 text-copper-600 flex-shrink-0 mt-0.5" />
                           <div>
                             <div className="text-xs font-semibold text-gray-700 mb-0.5">Recommendation</div>
                             <p className="text-xs text-gray-500">{s.recommendation}</p>
@@ -386,7 +386,7 @@ export default function ConsultantPage() {
           {/* RIGHT: Campaign Copy Studio */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-blue-600" />
+              <Mail className="w-4 h-4 text-copper-600" />
               <h3 className="text-sm font-bold text-gray-900">Campaign Copy Studio</h3>
             </div>
 
@@ -407,7 +407,7 @@ export default function ConsultantPage() {
                             disabled={config.comingSoon}
                             className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all relative ${
                               channel === ch && !config.comingSoon
-                                ? 'bg-blue-600 text-white border-blue-600'
+                                ? 'bg-copper-600 text-white border-copper-600'
                                 : config.comingSoon
                                   ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed'
                                   : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
@@ -462,9 +462,9 @@ export default function ConsultantPage() {
                         <button
                           key={t.tag}
                           onClick={() => handleInsertTag(t.tag)}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-100 hover:bg-blue-50 hover:border-blue-200 transition-all text-xs text-gray-600 hover:text-blue-700"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-100 hover:bg-copper-50 hover:border-copper-200 transition-all text-xs text-gray-600 hover:text-copper-700"
                         >
-                          <span className="font-mono text-blue-600">{t.tag}</span>
+                          <span className="font-mono text-copper-600">{t.tag}</span>
                           <span className="text-gray-400">— {t.label}</span>
                         </button>
                       ))}
@@ -513,7 +513,7 @@ export default function ConsultantPage() {
                       size="sm"
                       onClick={handleLaunchCampaign}
                       disabled={generating}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs h-9 gap-1.5 ml-auto"
+                      className="bg-copper-600 hover:bg-copper-700 text-white font-semibold text-xs h-9 gap-1.5 ml-auto"
                     >
                       {generating ? (
                         <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving...</>

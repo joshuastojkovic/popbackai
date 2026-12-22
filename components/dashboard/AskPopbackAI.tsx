@@ -111,7 +111,7 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
       <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
         <SheetHeader className="px-5 py-4 border-b border-gray-100">
           <SheetTitle className="flex items-center gap-2 text-base font-bold text-gray-900">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-copper-600 flex items-center justify-center">
               <Brain className="w-4 h-4 text-white" />
             </div>
             Ask Popback AI
@@ -130,7 +130,7 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-blue-600 text-white rounded-br-md'
+                    ? 'bg-copper-600 text-white rounded-br-md'
                     : 'bg-gray-50 text-gray-700 rounded-bl-md border border-gray-100'
                 }`}
               >
@@ -144,9 +144,9 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
             <div className="flex justify-start">
               <div className="bg-gray-50 border border-gray-100 rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-2">
                 <div className="flex gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-copper-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-copper-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-copper-400 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </div>
                 <span className="text-xs text-gray-400">Analyzing your data...</span>
               </div>
@@ -158,7 +158,7 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
             <div className="flex justify-start">
               <button
                 onClick={handleCreateCampaignFromContext}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-all"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-copper-600 text-white text-xs font-semibold hover:bg-copper-700 transition-all"
               >
                 <Repeat className="w-3.5 h-3.5" />
                 Create campaign for these clients
@@ -177,7 +177,7 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
                 <button
                   key={chip}
                   onClick={() => handleSend(chip)}
-                  className="w-full text-left px-3.5 py-2.5 rounded-xl bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-all text-xs text-blue-700 font-medium"
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl bg-copper-50 border border-copper-100 hover:bg-copper-100 transition-all text-xs text-copper-700 font-medium"
                 >
                   {chip}
                 </button>
@@ -196,13 +196,13 @@ export function AskPopbackAI({ open, onOpenChange, clients }: AskPopbackAIProps)
               onKeyDown={handleKeyDown}
               placeholder="Ask anything about your clients..."
               disabled={processing}
-              className="flex-1 h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+              className="flex-1 h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-copper-500 disabled:opacity-50"
             />
             <Button
               size="sm"
               onClick={() => handleSend()}
               disabled={!input.trim() || processing}
-              className="bg-blue-600 hover:bg-blue-700 text-white h-10 px-3 gap-1"
+              className="bg-copper-600 hover:bg-copper-700 text-white h-10 px-3 gap-1"
             >
               {processing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             </Button>

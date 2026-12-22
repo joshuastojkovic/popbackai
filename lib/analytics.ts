@@ -16,6 +16,12 @@ export type AnalyticsClient = {
   avg_order_value?: number | null;
   order_frequency_days?: number | null;
   rep_name?: string | null;
+  days_since_last_order?: number | null;
+  is_overdue?: boolean | null;
+  subject_a?: string | null;
+  body_a?: string | null;
+  subject_b?: string | null;
+  body_b?: string | null;
   churn_tier: string | null;
   review_requested: boolean;
   review_completed: boolean;

@@ -76,7 +76,7 @@ export default function SignupPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-copper-600 flex items-center justify-center">
               <Zap className="w-5 h-5 text-white" />
             </div>
             <span className="text-2xl font-bold text-gray-900">PopbackAI</span>
@@ -172,7 +172,7 @@ export default function SignupPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold mt-2"
+              className="w-full h-11 bg-copper-600 hover:bg-copper-700 text-white font-semibold mt-2"
             >
               {loading ? 'Creating account...' : 'Create free account'}
             </Button>
@@ -180,14 +180,14 @@ export default function SignupPage() {
 
           <p className="text-center text-xs text-gray-400 mt-4">
             By signing up you agree to our{' '}
-            <Link href="/terms" className="text-blue-600 hover:underline">Terms</Link> and{' '}
-            <Link href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</Link>
+            <Link href="/terms" className="text-copper-600 hover:underline">Terms</Link> and{' '}
+            <Link href="/privacy" className="text-copper-600 hover:underline">Privacy Policy</Link>
           </p>
         </div>
 
         <p className="text-center text-sm text-gray-500 mt-6">
           Already have an account?{' '}
-          <Link href="/login" className="text-blue-600 hover:text-blue-700 font-medium">
+          <Link href="/login" className="text-copper-600 hover:text-copper-700 font-medium">
             Sign in
           </Link>
         </p>

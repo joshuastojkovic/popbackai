@@ -10,7 +10,7 @@ export default function PrivacyPage() {
           Back to home
         </Link>
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-copper-600 flex items-center justify-center">
             <Zap className="w-4 h-4 text-white" />
           </div>
           <span className="text-xl font-bold text-gray-900">PopbackAI</span>
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           </section>
           <section>
             <h2 className="text-lg font-bold text-gray-900 mb-2">8. Contact</h2>
-            <p>For privacy enquiries, contact us at <a href="mailto:support@popbackai.com" className="text-blue-600 hover:underline">support@popbackai.com</a>.</p>
+            <p>For privacy enquiries, contact us at <a href="mailto:support@popbackai.com" className="text-copper-600 hover:underline">support@popbackai.com</a>.</p>
           </section>
         </div>
       </div>

@@ -145,7 +145,7 @@ export default function ReviewBoosterPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
-        <StatCard icon={Send} iconBg="bg-blue-50" iconColor="text-blue-600" value={String(boosterSentTotal)} label="Requests sent" loading={loading} />
+        <StatCard icon={Send} iconBg="bg-copper-50" iconColor="text-copper-600" value={String(boosterSentTotal)} label="Requests sent" loading={loading} />
         <StatCard icon={CheckCircle} iconBg="bg-emerald-50" iconColor="text-emerald-600" value={String(stats.converted)} label="Reviews completed" loading={loading} />
         <StatCard icon={Star} iconBg="bg-amber-50" iconColor="text-amber-600" value={`${conversionRate}%`} label="Conversion rate" loading={loading} />
       </div>
@@ -178,7 +178,7 @@ export default function ReviewBoosterPage() {
       <Card className="border-gray-100 shadow-sm">
         <CardHeader>
           <CardTitle className="text-base font-bold text-gray-900 flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-blue-600" />
+            <Link2 className="w-4 h-4 text-copper-600" />
             Google Review Link
           </CardTitle>
         </CardHeader>
@@ -203,7 +203,7 @@ export default function ReviewBoosterPage() {
             <Button
               onClick={handleSaveUrl}
               disabled={saving}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+              className="bg-copper-600 hover:bg-copper-700 text-white font-semibold"
               size="sm"
             >
               <Save className="w-3.5 h-3.5 mr-1.5" />
@@ -216,7 +216,7 @@ export default function ReviewBoosterPage() {
               </span>
             )}
             {googleUrl && (
-              <a href={googleUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline flex items-center gap-1 ml-auto">
+              <a href={googleUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-copper-600 hover:underline flex items-center gap-1 ml-auto">
                 Test link <ExternalLink className="w-3 h-3" />
               </a>
             )}
@@ -229,7 +229,7 @@ export default function ReviewBoosterPage() {
         {[
           {
             icon: Zap,
-            color: 'bg-blue-50 text-blue-600',
+            color: 'bg-copper-50 text-copper-600',
             title: 'Automatic targeting',
             desc: 'Only clients who visited in the last 60 days are contacted — and only once.',
           },
@@ -260,7 +260,7 @@ export default function ReviewBoosterPage() {
 
       <p className="text-xs text-gray-400">
         Want to win back lapsed clients too?{' '}
-        <Link href="/dashboard/campaigns" className="text-blue-600 hover:underline inline-flex items-center gap-0.5">
+        <Link href="/dashboard/campaigns" className="text-copper-600 hover:underline inline-flex items-center gap-0.5">
           Launch a win-back campaign <ArrowRight className="w-3 h-3" />
         </Link>
       </p>

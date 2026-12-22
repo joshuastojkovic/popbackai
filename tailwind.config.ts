@@ -19,7 +19,56 @@ const config: Config = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      fontFamily: {
+        sans: ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
+      },
       colors: {
+        /* Industrial Ledger & Copper Signal palette */
+        ledger: {
+          canvas: '#F6F5F2',   // warm alabaster app background
+          paper: '#FFFFFF',    // elevated cards
+          hairline: '#E3E0D8', // 1px borders
+          ink: '#14191F',      // deep foundry slate (sidebar)
+          row: '#1F2730',      // sidebar active row tint
+          bone: '#C8CFD6',     // muted bone text on slate
+          stone: '#5C646D',    // muted stone (suppressed)
+          stonetint: '#F1EFEA',
+        },
+        copper: {
+          50: '#FDF3EC',
+          100: '#FAE3D2',
+          200: '#F4C4A4',
+          300: '#EC9E6F',
+          400: '#E27A3F',
+          500: '#D4682C',
+          600: '#C2591B',      // burnished copper primary
+          700: '#A64913',      // hover
+          800: '#873C13',
+          900: '#6F3313',
+          950: '#3F1A09',
+        },
+        rust: {
+          light: '#FEF3F2',
+          DEFAULT: '#B42318',
+          dark: '#912018',
+        },
+        ochre: {
+          light: '#FEF6EC',
+          DEFAULT: '#9A5B13',
+          dark: '#7E4A0F',
+        },
+        slateblue: {
+          light: '#EFF4FF',
+          DEFAULT: '#1D4ED8',
+          dark: '#1E3FA8',
+        },
+        forest: {
+          light: '#ECFDF3',
+          DEFAULT: '#067647',
+          dark: '#05603A',
+        },
         cobalt: {
           50: '#eef4ff',
           100: '#dce7fe',
@@ -85,10 +134,10 @@ const config: Config = {
         },
         'accordion-up': {
           from: {
-            height: 'var(--radix-accordion-content-height)',
+            height: '0',
           },
           to: {
-            height: '0',
+            height: 'var(--radix-accordion-content-height)',
           },
         },
       },

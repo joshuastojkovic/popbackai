@@ -56,7 +56,7 @@ export default function UnsubscribePage() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md text-center">
         <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-copper-600 flex items-center justify-center">
             <Zap className="w-5 h-5 text-white" />
           </div>
           <span className="text-2xl font-bold text-gray-900">PopbackAI</span>
@@ -65,7 +65,7 @@ export default function UnsubscribePage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
           {status === 'loading' && (
             <div className="flex flex-col items-center py-8">
-              <Loader2 className="w-10 h-10 text-blue-600 animate-spin mb-4" />
+              <Loader2 className="w-10 h-10 text-copper-600 animate-spin mb-4" />
               <p className="text-sm text-gray-500">Processing your request...</p>
             </div>
           )}
@@ -84,8 +84,8 @@ export default function UnsubscribePage() {
 
           {status === 'already' && (
             <div className="flex flex-col items-center py-4">
-              <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mb-4">
-                <CheckCircle className="w-8 h-8 text-blue-600" />
+              <div className="w-16 h-16 rounded-full bg-copper-100 flex items-center justify-center mb-4">
+                <CheckCircle className="w-8 h-8 text-copper-600" />
               </div>
               <h1 className="text-xl font-bold text-gray-900 mb-2">Already unsubscribed</h1>
               <p className="text-sm text-gray-500 max-w-xs">

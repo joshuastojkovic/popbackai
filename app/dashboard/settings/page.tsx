@@ -174,7 +174,7 @@ export default function SettingsPage() {
                 onClick={() => { setActiveTab(tab.id); setError(''); setSaved(false); }}
                 className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors border-l-2 ${
                   activeTab === tab.id
-                    ? 'border-blue-600 bg-blue-50 text-blue-700'
+                    ? 'border-copper-600 bg-copper-50 text-copper-700'
                     : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                 }`}
               >
@@ -207,7 +207,7 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-5">
                 <div className="flex items-center gap-4 mb-2">
-                  <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 text-2xl font-bold">
+                  <div className="w-16 h-16 rounded-full bg-copper-100 flex items-center justify-center text-copper-700 text-2xl font-bold">
                     {profileForm.full_name?.[0]?.toUpperCase() ?? 'U'}
                   </div>
                   <div>
@@ -252,7 +252,7 @@ export default function SettingsPage() {
                   <Button
                     onClick={handleSaveProfile}
                     disabled={saving}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                    className="bg-copper-600 hover:bg-copper-700 text-white font-semibold"
                   >
                     <Save className="w-4 h-4 mr-2" />
                     {saving ? 'Saving...' : 'Save changes'}
@@ -322,7 +322,7 @@ export default function SettingsPage() {
                   <Button
                     onClick={handleSaveBusiness}
                     disabled={saving}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                    className="bg-copper-600 hover:bg-copper-700 text-white font-semibold"
                   >
                     <Save className="w-4 h-4 mr-2" />
                     {saving ? 'Saving...' : 'Save changes'}
@@ -454,7 +454,7 @@ export default function SettingsPage() {
                     <Button
                       onClick={handleUpdatePassword}
                       disabled={saving}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                      className="bg-copper-600 hover:bg-copper-700 text-white font-semibold"
                     >
                       <Shield className="w-4 h-4 mr-2" />
                       {saving ? 'Updating...' : 'Update password'}
@@ -527,7 +527,7 @@ export default function SettingsPage() {
                   <Button
                     onClick={handleSaveNotifications}
                     disabled={saving}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                    className="bg-copper-600 hover:bg-copper-700 text-white font-semibold"
                   >
                     <Save className="w-4 h-4 mr-2" />
                     {saving ? 'Saving...' : 'Save preferences'}

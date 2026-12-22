@@ -4,63 +4,65 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 220 15% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 15% 10%;
+    /* Industrial Ledger & Copper Signal */
+    --background: 40 20% 96%;            /* Warm Alabaster Ledger #F6F5F2 */
+    --foreground: 210 22% 10%;           /* Foundry ink */
+    --card: 0 0% 100%;                   /* Crisp Paper #FFFFFF */
+    --card-foreground: 210 22% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 10%;
-    --primary: 217 91% 50%;
+    --popover-foreground: 210 22% 10%;
+    --primary: 21 76% 43%;               /* Burnished Copper #C2591B */
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 20% 96%;
-    --secondary-foreground: 220 15% 20%;
-    --muted: 210 20% 96%;
-    --muted-foreground: 220 10% 50%;
-    --accent: 210 20% 94%;
-    --accent-foreground: 220 15% 10%;
-    --destructive: 0 84% 60%;
+    --secondary: 40 15% 94%;
+    --secondary-foreground: 210 15% 20%;
+    --muted: 43 15% 93%;
+    --muted-foreground: 32 7% 42%;
+    --accent: 43 18% 91%;
+    --accent-foreground: 210 22% 10%;
+    --destructive: 0 74% 40%;            /* Rust #B42318 */
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 217 91% 50%;
+    --border: 43 17% 87%;                /* Hairline #E3E0D8 */
+    --input: 43 17% 84%;
+    --ring: 21 76% 43%;
     --radius: 0.625rem;
-    --success: 142 76% 36%;
+    --success: 154 86% 30%;              /* Forest #067647 */
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
+    --warning: 36 78% 34%;               /* Ochre #9A5B13 */
     --warning-foreground: 0 0% 100%;
-    --chart-1: 217 91% 50%;
-    --chart-2: 142 76% 36%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 280 65% 55%;
-    --chart-5: 0 84% 60%;
-    --sidebar: 220 25% 8%;
-    --sidebar-foreground: 210 20% 85%;
-    --sidebar-accent: 220 25% 14%;
+    /* Sidebar: Deep Foundry Slate #14191F */
+    --sidebar: 210 22% 10%;
+    --sidebar-foreground: 210 15% 83%;   /* muted bone #C8CFD6 */
+    --sidebar-accent: 213 22% 15%;       /* active row tint #1F2730 */
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 220 25% 14%;
-    --sidebar-ring: 217 91% 50%;
+    --sidebar-border: 212 20% 16%;
+    --sidebar-ring: 21 76% 43%;
+    --chart-1: 21 76% 43%;
+    --chart-2: 154 86% 30%;
+    --chart-3: 36 78% 34%;
+    --chart-4: 221 65% 48%;
+    --chart-5: 0 74% 40%;
   }
 
   .dark {
-    --background: 220 20% 8%;
-    --foreground: 210 20% 95%;
-    --card: 220 20% 11%;
-    --card-foreground: 210 20% 95%;
-    --popover: 220 20% 11%;
-    --popover-foreground: 210 20% 95%;
-    --primary: 217 91% 55%;
+    --background: 210 22% 8%;
+    --foreground: 210 15% 95%;
+    --card: 210 22% 11%;
+    --card-foreground: 210 15% 95%;
+    --popover: 210 22% 11%;
+    --popover-foreground: 210 15% 95%;
+    --primary: 21 76% 48%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 20% 16%;
-    --secondary-foreground: 210 20% 85%;
-    --muted: 220 20% 16%;
-    --muted-foreground: 220 10% 55%;
-    --accent: 220 20% 16%;
-    --accent-foreground: 210 20% 95%;
+    --secondary: 210 20% 16%;
+    --secondary-foreground: 210 15% 85%;
+    --muted: 210 20% 16%;
+    --muted-foreground: 210 10% 55%;
+    --accent: 210 20% 16%;
+    --accent-foreground: 210 15% 95%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 20% 18%;
-    --input: 220 20% 18%;
-    --ring: 217 91% 55%;
+    --border: 210 20% 18%;
+    --input: 210 20% 18%;
+    --ring: 21 76% 48%;
   }
 }
 
@@ -72,6 +74,10 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
 }
 
 @layer utilities {
@@ -81,5 +87,30 @@
   }
   .text-balance {
     text-wrap: balance;
+  }
+  /* ERP ledger figures: vertically aligned digits */
+  .ledger-nums {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono), ui-monospace, monospace;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  /* 11px uppercase micro-label for KPI captions / section headers */
+  .micro-label {
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .mono {
+    font-family: var(--font-mono), ui-monospace, monospace;
+  }
+  /* Hairline card: crisp paper, 1px bone border, no heavy shadow */
+  .ledger-card {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 10px;
   }
 }

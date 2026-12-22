@@ -10,7 +10,7 @@ export default function SupportPage() {
           Back to home
         </Link>
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-copper-600 flex items-center justify-center">
             <Zap className="w-4 h-4 text-white" />
           </div>
           <span className="text-xl font-bold text-gray-900">PopbackAI</span>
@@ -20,8 +20,8 @@ export default function SupportPage() {
 
         <div className="grid gap-4 mb-10">
           <a href="mailto:support@popbackai.com" className="flex items-start gap-4 p-6 rounded-2xl border border-gray-100 hover:border-gray-200 hover:shadow-md transition-all group">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
-              <Mail className="w-5 h-5 text-blue-600" />
+            <div className="w-10 h-10 rounded-xl bg-copper-50 flex items-center justify-center flex-shrink-0">
+              <Mail className="w-5 h-5 text-copper-600" />
             </div>
             <div>
               <h3 className="font-bold text-gray-900 mb-1">Email us</h3>
@@ -60,7 +60,7 @@ export default function SupportPage() {
             ].map((faq) => (
               <div key={faq.q}>
                 <div className="flex items-start gap-2 mb-1">
-                  <CheckCircle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="w-4 h-4 text-copper-600 flex-shrink-0 mt-0.5" />
                   <span className="font-semibold text-gray-800 text-sm">{faq.q}</span>
                 </div>
                 <p className="text-sm text-gray-500 pl-6">{faq.a}</p>
