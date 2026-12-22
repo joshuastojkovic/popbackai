@@ -68,6 +68,7 @@ export default function AdminPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [invitingId, setInvitingId] = useState<string | null>(null);
 
   const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
 
@@ -107,6 +108,37 @@ export default function AdminPage() {
       return;
     }
     setRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, status } : r)));
+    if (status === 'approved') sendInvite(req.work_email, req.id, true);
+  };
+
+  const sendInvite = async (email: string, id: string, silent = false) => {
+    setInvitingId(id);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        toast({ title: 'Session expired', description: 'Sign in again to send invites.', variant: 'destructive' });
+        setInvitingId(null);
+        return;
+      }
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/invite-user`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ email }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (!silent) toast({ title: 'Invite not sent', description: result.error ?? 'Unknown error.', variant: 'destructive' });
+        else toast({ title: 'Request approved — invite not sent', description: result.error ?? 'Unknown error.', variant: 'destructive' });
+      } else {
+        toast({ title: 'Invite sent', description: `An invite email is on its way to ${email}. They'll click the link and set their own password.` });
+      }
+    } catch {
+      toast({ title: 'Invite not sent', description: 'Could not reach the invite service. Try again.', variant: 'destructive' });
+    }
+    setInvitingId(null);
   };
 
   const toggleBulkSend = async (p: ProfileRow) => {
@@ -240,11 +272,15 @@ export default function AdminPage() {
                           </button>
                           <button
                             onClick={() => setStatus(r, 'approved')}
-                            disabled={updatingId === r.id}
-                            title="Approve"
+                            disabled={updatingId === r.id || invitingId === r.id}
+                            title="Approve and email an invite"
                             className="h-7 px-2 rounded border border-[#D3E8DC] bg-[#ECFDF3] text-[#067647] hover:bg-[#D3E8DC] transition-colors flex items-center gap-1 text-[11px] font-semibold disabled:opacity-50"
                           >
-                            <ThumbsUp className="w-3 h-3" /> Approve
+                            {invitingId === r.id ? (
+                              <><RefreshCw className="w-3 h-3 animate-spin" /> Inviting...</>
+                            ) : (
+                              <><ThumbsUp className="w-3 h-3" /> Approve</>
+                            )}
                           </button>
                           <button
                             onClick={() => setStatus(r, 'declined')}

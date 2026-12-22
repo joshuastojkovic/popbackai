@@ -12,6 +12,10 @@
     "send-campaign": {
       "hasChanged": false,
       "hash": "b49c9ace8e880023dc734ff8356b888a230eb8fbece80eab18e0fb3609e80eb0"
+    },
+    "invite-user": {
+      "hasChanged": false,
+      "hash": "04a475f9098759a08cc834cd1db40cac3afad3161c3526a98120528c1e8fcf6c"
     }
   }
 }

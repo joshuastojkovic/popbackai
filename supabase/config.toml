@@ -4,5 +4,8 @@ verify_jwt = true
 [functions.send-campaign]
 verify_jwt = true
 
+[functions.invite-user]
+verify_jwt = true
+
 [functions.resend-webhook]
 verify_jwt = false

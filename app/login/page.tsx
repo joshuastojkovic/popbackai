@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -29,8 +29,47 @@ export default function LoginPage() {
   const [resetSending, setResetSending] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [resetError, setResetError] = useState('');
+  const [inviteMode, setInviteMode] = useState(false);
+  const [invitePassword, setInvitePassword] = useState('');
+  const [inviteConfirm, setInviteConfirm] = useState('');
+  const [inviteSaving, setInviteSaving] = useState(false);
+  const [inviteDone, setInviteDone] = useState(false);
+  const [inviteError, setInviteError] = useState('');
   const { signIn } = useAuth();
   const router = useRouter();
+
+  // Invited users land here from the invite email (?invite=1 plus a session
+  // token that supabase-js consumes from the URL hash automatically).
+  useEffect(() => {
+    if (!window.location.search.includes('invite=1')) return;
+    window.history.replaceState({}, '', '/login');
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) setInviteMode(true);
+    })();
+  }, []);
+
+  const handleInviteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInviteError('');
+    if (invitePassword.length < 8) {
+      setInviteError('Choose a password of at least 8 characters.');
+      return;
+    }
+    if (invitePassword !== inviteConfirm) {
+      setInviteError('The two passwords do not match.');
+      return;
+    }
+    setInviteSaving(true);
+    const { error } = await supabase.auth.updateUser({ password: invitePassword });
+    setInviteSaving(false);
+    if (error) {
+      setInviteError('Could not save your password. The link may have expired — ask us to resend the invite.');
+      return;
+    }
+    setInviteDone(true);
+    setTimeout(() => router.push('/dashboard'), 1200);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,11 +112,72 @@ export default function LoginPage() {
             </div>
             <span className="text-2xl font-bold text-gray-900">PopbackAI</span>
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
-          <p className="text-gray-500 mt-1">Sign in to your account</p>
+          {inviteMode ? (
+            <>
+              <h1 className="text-2xl font-bold text-gray-900">Create your password</h1>
+              <p className="text-gray-500 mt-1">Choose a password to finish setting up your account</p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
+              <p className="text-gray-500 mt-1">Sign in to your account</p>
+            </>
+          )}
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
+          {inviteMode ? (
+            inviteDone ? (
+              <div className="flex flex-col items-center text-center py-6">
+                <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mb-4">
+                  <CheckCircle className="w-7 h-7 text-emerald-600" />
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1">You&apos;re all set</h3>
+                <p className="text-sm text-gray-500">Taking you to your workspace...</p>
+              </div>
+            ) : (
+              <form onSubmit={handleInviteSubmit} className="space-y-5">
+                {inviteError && (
+                  <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-100 text-red-700 text-sm">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    <span>{inviteError}</span>
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-password" className="text-gray-700 font-medium">New password</Label>
+                  <Input
+                    id="new-password"
+                    type="password"
+                    placeholder="At least 8 characters"
+                    value={invitePassword}
+                    onChange={(e) => setInvitePassword(e.target.value)}
+                    required
+                    className="h-11 border-gray-200 focus:border-copper-500 focus:ring-copper-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="confirm-password" className="text-gray-700 font-medium">Confirm password</Label>
+                  <Input
+                    id="confirm-password"
+                    type="password"
+                    placeholder="Repeat your password"
+                    value={inviteConfirm}
+                    onChange={(e) => setInviteConfirm(e.target.value)}
+                    required
+                    className="h-11 border-gray-200 focus:border-copper-500 focus:ring-copper-500"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  disabled={inviteSaving}
+                  className="w-full h-11 bg-copper-600 hover:bg-copper-700 text-white font-semibold"
+                >
+                  {inviteSaving ? 'Saving...' : 'Create account'}
+                </Button>
+              </form>
+            )
+          ) : (
+          <>
           {error && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-100 text-red-700 text-sm mb-6">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -138,14 +238,18 @@ export default function LoginPage() {
               {loading ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
+          </>
+          )}
         </div>
 
+        {!inviteMode && (
         <p className="text-center text-sm text-[#5C646D] mt-6">
           Invited beta user?{' '}
           <Link href="/login" className="text-copper-600 hover:text-copper-700 font-medium">
             Sign in
           </Link>
         </p>
+        )}
       </div>
 
       <Dialog open={resetOpen} onOpenChange={(v) => !v && setResetOpen(false)}>
