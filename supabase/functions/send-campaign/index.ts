@@ -313,6 +313,19 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // Private beta guard: bulk sending is unlocked per-account after verification.
+    const { data: senderProfile } = await supabase
+      .from("profiles")
+      .select("can_bulk_send")
+      .eq("id", campaign.user_id)
+      .maybeSingle();
+    if (!senderProfile?.can_bulk_send) {
+      return new Response(
+        JSON.stringify({ error: "Bulk sending is enabled after account verification—use Send Test Email to Me to preview your drafts." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const { data: allRows, error: clientErr } = await supabase
       .from("clients")
       .select("id, name, email, company_name, contact_name, preferred_service, last_sku_or_category, preferred_staff, rep_name, last_visit_date, last_order_date, order_frequency_days")

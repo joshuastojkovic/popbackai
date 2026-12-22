@@ -140,10 +140,10 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
-          Don't have an account?{' '}
-          <Link href="/signup" className="text-copper-600 hover:text-copper-700 font-medium">
-            Start your free trial
+        <p className="text-center text-sm text-[#5C646D] mt-6">
+          Invited beta user?{' '}
+          <Link href="/login" className="text-copper-600 hover:text-copper-700 font-medium">
+            Sign in
           </Link>
         </p>
       </div>

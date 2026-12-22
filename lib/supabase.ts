@@ -23,6 +23,8 @@ export type Profile = {
   campaign_notifications: boolean | null;
   review_notifications: boolean | null;
   onboarding_completed: boolean | null;
+  can_bulk_send: boolean | null;
+  max_draft_rows: number | null;
   created_at: string;
   updated_at: string;
 };

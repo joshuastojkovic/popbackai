@@ -148,6 +148,8 @@ const SEGMENT_OPTIONS: { value: Segment; label: string }[] = [
   { value: 'all_lapsed', label: 'All lapsed accounts' },
 ];
 
+const BULK_SEND_BLOCKED_MESSAGE = 'Bulk sending is enabled after account verification—use Send Test Email to Me to preview your drafts.';
+
 const STATUS_CONFIG: Record<CampaignStatus, { label: string; color: string; bg: string; dot: string }> = {
   active:    { label: 'Sent',      color: 'text-emerald-700', bg: 'bg-emerald-50',  dot: 'bg-emerald-500' },
   paused:    { label: 'Paused',    color: 'text-amber-700',   bg: 'bg-amber-50',    dot: 'bg-amber-400' },
@@ -247,9 +249,10 @@ type CreateModalProps = {
   initialRec?: AiRecommendation | null;
   excludeClientIds?: Set<string>;
   senderEmail: string | null;
+  canBulkSend: boolean;
 };
 
-function LaunchFlow({ open, onClose, onCreated, clients, initialRec, excludeClientIds, senderEmail }: CreateModalProps) {
+function LaunchFlow({ open, onClose, onCreated, clients, initialRec, excludeClientIds, senderEmail, canBulkSend }: CreateModalProps) {
   const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(initialRec ? 2 : 1);
   const [selectedRec, setSelectedRec] = useState<AiRecommendation | null>(initialRec ?? null);
@@ -336,6 +339,11 @@ function LaunchFlow({ open, onClose, onCreated, clients, initialRec, excludeClie
 
   const handleSave = async (launch: boolean) => {
     if (!name.trim()) { setError('Campaign name is required.'); setStep(3); return; }
+    if (launch && !canBulkSend) {
+      setError(BULK_SEND_BLOCKED_MESSAGE);
+      setStep(3);
+      return;
+    }
     setSaving(true);
     setError('');
 
@@ -702,6 +710,13 @@ function LaunchFlow({ open, onClose, onCreated, clients, initialRec, excludeClie
                 </div>
               </div>
 
+              {!canBulkSend && (
+                <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                  {BULK_SEND_BLOCKED_MESSAGE}
+                </div>
+              )}
+
               {error && (
                 <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-100 text-red-700 text-xs">
                   <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
@@ -726,7 +741,8 @@ function LaunchFlow({ open, onClose, onCreated, clients, initialRec, excludeClie
                   <Button
                     size="sm"
                     onClick={() => setConfirmOpen(true)}
-                    disabled={saving || recipientCount === 0 || bodyWords > 80}
+                    disabled={saving || recipientCount === 0 || bodyWords > 80 || !canBulkSend}
+                    title={canBulkSend ? undefined : BULK_SEND_BLOCKED_MESSAGE}
                     className="bg-copper-600 hover:bg-copper-700 text-white font-semibold text-xs h-9 gap-1.5"
                   >
                     {saving ? (
@@ -771,7 +787,8 @@ function LaunchFlow({ open, onClose, onCreated, clients, initialRec, excludeClie
 
 export default function CampaignsPage() {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const canBulkSend = profile?.can_bulk_send === true;
   const { campaigns: contextCampaigns, refreshCampaigns, refreshClients, contactedClientIds } = useClientData();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [clients, setClients] = useState<ClientRow[]>([]);
@@ -840,6 +857,10 @@ export default function CampaignsPage() {
 
   const handleStatusToggle = async (c: Campaign) => {
     if (c.status === 'draft') {
+      if (!canBulkSend) {
+        toast({ title: 'Bulk sending unavailable', description: BULK_SEND_BLOCKED_MESSAGE, variant: 'destructive' });
+        return;
+      }
       await supabase.from('campaigns').update({ status: 'active', launched_at: new Date().toISOString() }).eq('id', c.id);
       setCampaigns(prev => prev.map(x => x.id === c.id ? { ...x, status: 'active', launched_at: new Date().toISOString() } : x));
       const { data: { session } } = await supabase.auth.getSession();
@@ -1117,6 +1138,7 @@ export default function CampaignsPage() {
         initialRec={launchRec}
         excludeClientIds={contactedClientIds}
         senderEmail={user?.email ?? null}
+        canBulkSend={canBulkSend}
       />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>

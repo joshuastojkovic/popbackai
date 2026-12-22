@@ -93,7 +93,7 @@ export default function LandingPage() {
                 </Link>
                 <Link href="/signup">
                   <Button className="bg-copper-600 hover:bg-copper-700 text-white font-semibold h-8 rounded-md text-[13px]">
-                    Start free
+                    Request early access
                   </Button>
                 </Link>
               </>
@@ -115,7 +115,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mt-8">
             <Link href={user ? '/dashboard' : '/signup'}>
               <Button className="bg-copper-600 hover:bg-copper-700 text-white font-semibold h-11 px-6 rounded-md gap-2 text-[14px]">
-                Import your first CSV
+                Request early access
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
@@ -125,7 +125,7 @@ export default function LandingPage() {
               </Button>
             </Link>
           </div>
-          <p className="text-[12px] text-[#8A94A0] mt-4 mono">Free to start · No credit card · Works with your existing ERP</p>
+          <p className="text-[12px] text-[#8A94A0] mt-4 mono">Private beta · Invite only · Works with your existing ERP</p>
         </div>
 
         {/* Interactive mockup: ledger + draft drawer */}
@@ -282,7 +282,7 @@ export default function LandingPage() {
           </p>
           <Link href={user ? '/dashboard' : '/signup'} className="inline-block mt-8">
             <Button className="bg-copper-600 hover:bg-copper-700 text-white font-semibold h-11 px-8 rounded-md gap-2 text-[14px]">
-              Start free
+              Request early access
               <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
