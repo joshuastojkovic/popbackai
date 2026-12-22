@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   Copy,
   Check,
+  Mail,
   RefreshCw,
   Package,
   ThumbsUp,
@@ -270,18 +271,33 @@ export default function AdminPage() {
                             {copiedId === r.id ? <Check className="w-3 h-3 text-[#067647]" /> : <Copy className="w-3 h-3" />}
                             {copiedId === r.id ? 'Copied' : 'Copy email'}
                           </button>
-                          <button
-                            onClick={() => setStatus(r, 'approved')}
-                            disabled={updatingId === r.id || invitingId === r.id}
-                            title="Approve and email an invite"
-                            className="h-7 px-2 rounded border border-[#D3E8DC] bg-[#ECFDF3] text-[#067647] hover:bg-[#D3E8DC] transition-colors flex items-center gap-1 text-[11px] font-semibold disabled:opacity-50"
-                          >
-                            {invitingId === r.id ? (
-                              <><RefreshCw className="w-3 h-3 animate-spin" /> Inviting...</>
-                            ) : (
-                              <><ThumbsUp className="w-3 h-3" /> Approve</>
-                            )}
-                          </button>
+                          {r.status === 'approved' ? (
+                            <button
+                              onClick={() => sendInvite(r.work_email, r.id)}
+                              disabled={invitingId === r.id}
+                              title="Resend production invite"
+                              className="h-7 px-2 rounded border border-[#D9E4F0] bg-[#F3F7FB] text-[#315B82] hover:bg-[#E5EEF7] transition-colors flex items-center gap-1 text-[11px] font-semibold disabled:opacity-50"
+                            >
+                              {invitingId === r.id ? (
+                                <><RefreshCw className="w-3 h-3 animate-spin" /> Sending...</>
+                              ) : (
+                                <><Mail className="w-3 h-3" /> Resend invite</>
+                              )}
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => setStatus(r, 'approved')}
+                              disabled={updatingId === r.id || invitingId === r.id}
+                              title="Approve and email an invite"
+                              className="h-7 px-2 rounded border border-[#D3E8DC] bg-[#ECFDF3] text-[#067647] hover:bg-[#D3E8DC] transition-colors flex items-center gap-1 text-[11px] font-semibold disabled:opacity-50"
+                            >
+                              {invitingId === r.id ? (
+                                <><RefreshCw className="w-3 h-3 animate-spin" /> Inviting...</>
+                              ) : (
+                                <><ThumbsUp className="w-3 h-3" /> Approve</>
+                              )}
+                            </button>
+                          )}
                           <button
                             onClick={() => setStatus(r, 'declined')}
                             disabled={updatingId === r.id}

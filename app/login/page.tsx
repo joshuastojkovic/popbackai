@@ -40,7 +40,9 @@ export default function LoginPage() {
 
   // Wait for Supabase to consume the invite token before removing it from the URL.
   useEffect(() => {
-    if (!window.location.search.includes('invite=1')) return;
+    const hasInviteQuery = window.location.search.includes('invite=1');
+    const hasInviteToken = window.location.hash.includes('type=invite') || window.location.hash.includes('access_token=');
+    if (!hasInviteQuery && !hasInviteToken) return;
     let mounted = true;
 
     const showInviteForm = (hasSession: boolean) => {

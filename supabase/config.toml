@@ -1,3 +1,7 @@
+[auth]
+site_url = "https://popbackai.com"
+additional_redirect_urls = ["https://popbackai.com/**"]
+
 [functions.generate-reactivation]
 verify_jwt = true
 

@@ -46,10 +46,8 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const origin = req.headers.get("origin") ?? Deno.env.get("APP_URL") ?? "https://popbackai.com";
-
     const { error: inviteError } = await supabase.auth.admin.inviteUserByEmail(inviteEmail, {
-      redirectTo: `${origin}/login?invite=1`,
+      redirectTo: "https://popbackai.com/login",
     });
 
     if (inviteError) {
