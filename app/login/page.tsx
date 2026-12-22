@@ -38,15 +38,31 @@ export default function LoginPage() {
   const { signIn } = useAuth();
   const router = useRouter();
 
-  // Invited users land here from the invite email (?invite=1 plus a session
-  // token that supabase-js consumes from the URL hash automatically).
+  // Wait for Supabase to consume the invite token before removing it from the URL.
   useEffect(() => {
     if (!window.location.search.includes('invite=1')) return;
-    window.history.replaceState({}, '', '/login');
-    (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) setInviteMode(true);
-    })();
+    let mounted = true;
+
+    const showInviteForm = (hasSession: boolean) => {
+      if (!mounted || !hasSession) return;
+      setInviteMode(true);
+      window.history.replaceState({}, '', '/login');
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+        showInviteForm(Boolean(session?.user));
+      }
+    });
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      showInviteForm(Boolean(session?.user));
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleInviteSubmit = async (e: React.FormEvent) => {
